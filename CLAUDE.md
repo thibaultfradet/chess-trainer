@@ -30,7 +30,7 @@ tranche jamais seul, même pour un détail.
 - `docs/ANALYSIS.md` : win%, précision, classification des coups, théorie
 - `docs/COACH.md` : faits, motifs tactiques, prompt, modèles Ollama, repli
 - `docs/BOT.md` : niveaux du bot, indices, pendule
-- `docs/UI.md` : maquette et identité visuelle (à valider avant tout code d'interface)
+- `docs/UI.md` : disposition, thème, textes et identité visuelle
 
 Un document marqué « PROPOSITION » n'est pas encore validé : ne rien coder qui en
 dépende.
