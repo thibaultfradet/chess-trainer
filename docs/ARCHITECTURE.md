@@ -1,4 +1,4 @@
-# Architecture — PROPOSITION (en attente de validation)
+# Architecture — VALIDÉ
 
 ## Vue d'ensemble
 
@@ -119,14 +119,11 @@ Légende : **S** = séquentiel sur `main` (projet board `chess-trainer`) ;
 - Réglages (profondeur, modèle Ollama, sons, thème du plateau), polish des animations,
   accessibilité clavier, README.
 
-## Questions ouvertes
+## Décisions (validées le 2026-10-24)
 
-- **Q1. Routage** : react-router (MIT, URLs partageables, retour arrière navigateur)
-  ou simple état d'onglet (zéro dépendance) ? *Recommandation : react-router.*
-- **Q2. Langue du code** : identifiants et commentaires en anglais, UI en français ?
-  *Recommandation : oui (standard, et les API chessops sont en anglais).*
-- **Q3. COEP** : `require-corp` (strict) ou `credentialless` (autorise les images
-  externes sans CORP, compatible Chrome/Firefox, pas Safari < 18) ?
-  *Recommandation : `require-corp`, sans avatars externes.*
-- **Q4. Navigateur cible** : Chrome uniquement, ou aussi Firefox/Safari ?
-  *Recommandation : Chrome et Firefox.*
+- **Q1. Routage** : react-router (MIT). Routes : `/parties`, `/analyse/:gameId`,
+  `/jouer`, `/reglages`.
+- **Q2. Langue** : identifiants et commentaires en anglais ; textes de l'interface
+  en français, centralisés dans `src/i18n/fr.ts` (objet typé, sans lib i18n).
+- **Q3. COEP** : `require-corp`, pas d'avatars ni d'images externes.
+- **Q4. Navigateurs** : Chrome et Firefox (versions récentes).

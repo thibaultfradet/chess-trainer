@@ -1,4 +1,4 @@
-# Analyse de partie — PROPOSITION (en attente de validation)
+# Analyse de partie — VALIDÉ
 
 ## 1. Probabilité de gain (win%)
 
@@ -38,6 +38,7 @@ Ordre d'évaluation : la première règle qui s'applique gagne.
 
 | # | Catégorie | Règle |
 |---|---|---|
+| 0 | **Forcé** | Un seul coup légal. Exclu de la précision et des compteurs de qualité. |
 | 1 | **Théorie** | La position après le coup existe dans la base d'ouvertures, et tous les coups précédents de la partie étaient eux aussi « Théorie ». |
 | 2 | **Brillant** | Voir §4. |
 | 3 | **Excellent** (seul bon coup) | Voir §5. |
@@ -111,13 +112,12 @@ Un coup qui serait une Erreur ou une Gaffe devient « Occasion manquée » si :
   est l'évaluation de P0 du coup suivant, donc pas de double calcul.
 - Les coups de Théorie sont tout de même évalués, pour le graphique.
 
-## Questions ouvertes
+## Décisions (validées le 2026-10-24)
 
-- **A1.** Ajouter une catégorie **« Forcé »** pour un coup unique légal, comme
-  Chess.com ? *Recommandation : oui, icône discrète, exclue de la précision.*
-- **A2.** Seuils : version Chess.com (2/5/10/20, ci-dessus) ou Lichess (−/−/10/20/30) ?
-  *Recommandation : ci-dessus.*
-- **A3.** Profondeur par défaut 18 ? Avec la NNUE complète sur M4, compter environ
-  1 à 2 s par position, soit 1 à 3 minutes pour une partie de 40 coups.
-- **A4.** Précision : algorithme Lichess (ci-dessus), ou moyenne simple (plus lisible
-  mais moins juste) ? *Recommandation : Lichess.*
+- §1 à §8 validés tels quels.
+- **A1.** Catégorie **« Forcé »** ajoutée, évaluée en tout premier (avant Théorie) :
+  un seul coup légal. Icône discrète, coup **exclu** de la précision et des compteurs
+  de qualité.
+- **A2.** Seuils 2 / 5 / 10 / 20 / >20, non configurables.
+- **A3.** Profondeur par défaut 18 (préréglages 14 / 18 / 22).
+- **A4.** Précision : algorithme Lichess.

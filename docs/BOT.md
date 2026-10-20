@@ -1,4 +1,4 @@
-# Jouer contre le bot — PROPOSITION (en attente de validation)
+# Jouer contre le bot — VALIDÉ
 
 ## 1. Niveaux
 
@@ -43,15 +43,13 @@ affiche sous la forme « ≈ 1600 ».
 - Un nouveau coup réinitialise l'indice.
 - Compteur « Indices : N » visible pendant la partie et repris dans le rapport.
 
-## Questions ouvertes
+## Décisions (validées le 2026-10-24)
 
-- **B1.** Paliers : ces 9 niveaux, ou un curseur Elo continu de 400 à 3000 par pas
-  de 100 ? *Recommandation : les paliers, plus lisibles.*
-- **B2.** Barre d'évaluation masquée **par défaut** pendant la partie ?
-  *Recommandation : oui.*
-- **B3.** Un indice ou une annulation doit-il marquer la partie comme « assistée »
-  dans la liste des parties ? *Recommandation : oui, petit badge.*
-- **B4.** Le bot propose-t-il ou accepte-t-il la nulle ? Abandon possible pour toi ?
-  *Recommandation : bouton Abandonner seulement, pas de nulle par accord.*
-- **B5.** Faut-il des noms ou personnages de bot ? (Pas ceux de Chess.com.)
-  *Recommandation : non, juste le palier et l'Elo.*
+- §1 à §3 validés tels quels.
+- **B1.** Les 9 paliers ci-dessus, sans curseur continu.
+- **B2.** Bouton œil pour afficher ou masquer la barre à tout moment pendant la
+  partie ; elle est **masquée au départ** de chaque partie.
+- **B3.** Pas de badge « assistée » ; les compteurs d'indices et d'annulations
+  figurent seulement dans le rapport.
+- **B4.** Bouton **Abandonner** (avec confirmation) ; pas de nulle par accord.
+- **B5.** Pas de personnage : palier + Elo approximatif uniquement.

@@ -1,4 +1,4 @@
-# Coach — PROPOSITION (en attente de validation)
+# Coach — VALIDÉ
 
 ## Règle critique
 
@@ -85,13 +85,13 @@ d'état (point vert ou gris) signale la disponibilité, via `/api/tags`.
 
 Modèle configurable dans les réglages : liste remplie depuis `/api/tags`.
 
-## Questions ouvertes
+## Décisions (validées le 2026-10-24)
 
-- **C1.** Le coach **tutoie** ou **vouvoie** ? *Recommandation : tutoiement.*
-- **C2.** Explications générées **à la demande** (clic sur un coup) ou **pour toutes
-  les erreurs dès la fin de l'analyse** ? *Recommandation : à la demande, puis mise en
-  cache.*
-- **C3.** Le coach commente-t-il aussi les bons coups (Brillant, Excellent) ?
-  *Recommandation : oui, une phrase courte.*
-- **C4.** Un résumé global de la partie par le coach (3 à 5 phrases, à partir des
-  compteurs et des moments clés) ? *Recommandation : oui, en phase 4.*
+- §1 à §6 validés tels quels.
+- **C1.** Le coach **tutoie**.
+- **C2.** Explication générée **à la demande** (sélection d'un coup), en streaming,
+  puis mise en cache dans `coachTexts`.
+- **C3.** Le LLM commente les erreurs (Imprécision, Erreur, Gaffe, Occasion manquée)
+  et les coups **Brillant** et **Excellent** (une phrase courte). Les autres coups ont
+  un texte gabarit, sans LLM.
+- **C4.** Résumé global de la partie par le coach : oui, en **phase 4**.
