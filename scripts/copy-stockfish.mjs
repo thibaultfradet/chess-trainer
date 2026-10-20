@@ -1,7 +1,14 @@
 // Copies the full NNUE multithreaded Stockfish build (js + wasm) from the
 // `stockfish` npm package into public/stockfish/, where Vite serves it as a
 // static asset. Runs on postinstall; public/stockfish/ is ignored by Git.
-import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

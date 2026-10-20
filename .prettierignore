@@ -1,0 +1,6 @@
+dist/
+coverage/
+public/stockfish/
+pnpm-lock.yaml
+docs/
+CLAUDE.md
