@@ -1,0 +1,24 @@
+/* Theme tokens, see docs/UI.md §1. */
+:root {
+  --bg: #262421;
+  --bg-panel: #21201d;
+  --bg-elevated: #302e2b;
+  --border: #3c3a37;
+  --text: #e8e6e3;
+  --text-muted: #9e9b98;
+  --accent: #81b64c;
+  --accent-hover: #a3d160;
+  --board-light: #ebecd0;
+  --board-dark: #739552;
+  --highlight-last: rgba(255, 255, 51, 0.45);
+  --highlight-hint: rgba(255, 170, 0, 0.55);
+  /* Arrows are drawn with --arrow-opacity applied on top of their color. */
+  --arrow-best: #81b64c;
+  --arrow-hint: #ffaa00;
+  --arrow-opacity: 0.8;
+  --eval-white: #ffffff;
+  --eval-black: #403d39;
+  --radius: 6px;
+  --font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
