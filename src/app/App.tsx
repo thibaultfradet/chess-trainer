@@ -1,3 +1,24 @@
+import { createBrowserRouter, Navigate } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { AnalysisPage } from "../pages/AnalysisPage.tsx";
+import { GamesPage } from "../pages/GamesPage.tsx";
+import { PlayPage } from "../pages/PlayPage.tsx";
+import { SettingsPage } from "../pages/SettingsPage.tsx";
+import { Layout } from "./Layout.tsx";
+
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { index: true, element: <Navigate to="/parties" replace /> },
+      { path: "parties", element: <GamesPage /> },
+      { path: "analyse/:gameId", element: <AnalysisPage /> },
+      { path: "jouer", element: <PlayPage /> },
+      { path: "reglages", element: <SettingsPage /> },
+    ],
+  },
+]);
+
 export function App() {
-  return null;
+  return <RouterProvider router={router} />;
 }
