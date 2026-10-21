@@ -15,7 +15,7 @@
     "postinstall": "node scripts/copy-stockfish.mjs"
   },
   "dependencies": {
-    "chessground": "^9.2.1",
+    "@lichess-org/chessground": "^10.5.0",
     "chessops": "^0.15.1",
     "dexie": "^4.4.7",
     "react": "^19.3.1",

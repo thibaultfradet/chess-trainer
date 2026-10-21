@@ -8,9 +8,9 @@ importers:
 
   .:
     dependencies:
-      chessground:
-        specifier: ^9.2.1
-        version: 9.2.1
+      '@lichess-org/chessground':
+        specifier: ^10.5.0
+        version: 10.5.0
       chessops:
         specifier: ^0.15.1
         version: 0.15.1
@@ -244,6 +244,10 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
+
+  '@lichess-org/chessground@10.5.0':
+    resolution: {integrity: sha512-LmTNnzCQ67RQsryzouWY0jYoN24LlpubtPyYko1gmdpTj5HSfz0VgUGB4Gpo6oifg0MyeT9YeV2TdZEbOP6byA==}
+    engines: {node: '>=24', pnpm: '>=12'}
 
   '@oxc-project/types@0.155.0':
     resolution: {integrity: sha512-SeE8JPwW1xs1tHeNycjUtUBdhorRa8o4jlvjwk49R7/Z291i+4DQa7JJIgOm/TaYQZx+QrPQbVJ/9c8dMIZN8Q==}
@@ -509,10 +513,6 @@ packages:
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
     engines: {node: '>=18'}
-
-  chessground@9.2.1:
-    resolution: {integrity: sha512-KIdxm0zD69e62XRwdnFB0XUNYSzn5HM3pMazRCwpfruRUowFI8y+1OAK5YSyBff29myeV1/4o5Q8T191+Irbog==}
-    deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
   chessops@0.15.1:
     resolution: {integrity: sha512-hQDwv90AFkrPEsRJBebh3ZE+xDga25TCCv4lavNT2plZmd33UKNFYaZsE+7rafMbnBRrDEWUVsSYFqY3qCIGZw==}
@@ -1388,6 +1388,8 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
+  '@lichess-org/chessground@10.5.0': {}
+
   '@oxc-project/types@0.155.0': {}
 
   '@remix-run/route-pattern@0.22.1': {}
@@ -1613,8 +1615,6 @@ snapshots:
   caniuse-lite@1.0.30001819: {}
 
   chai@6.3.0: {}
-
-  chessground@9.2.1: {}
 
   chessops@0.15.1:
     dependencies:
