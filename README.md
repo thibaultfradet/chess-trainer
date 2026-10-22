@@ -32,3 +32,17 @@ serveur de Vite envoie les en-têtes COOP/COEP nécessaires.
 | `pnpm lint`      | ESLint                           |
 | `pnpm typecheck` | vérification des types           |
 | `pnpm format`    | formatage Prettier               |
+
+## Ouvertures
+
+Les fichiers `data/openings/a.tsv` à `e.tsv` proviennent de
+[lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
+(CC0, voir `data/openings/README.md`). L'index des positions utilisé par
+l'application, `src/domain/openings.data.json`, est généré à la main :
+
+```sh
+node scripts/build-openings.mjs
+```
+
+Pour mettre à jour les ouvertures : remplacer les fichiers TSV par ceux du dépôt
+source, relancer le script, puis commiter les TSV et le JSON généré.

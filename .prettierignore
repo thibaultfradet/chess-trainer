@@ -4,3 +4,4 @@ public/stockfish/
 pnpm-lock.yaml
 docs/
 CLAUDE.md
+src/domain/openings.data.json
