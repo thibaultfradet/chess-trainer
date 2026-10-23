@@ -597,7 +597,8 @@ describe("§5 Excellent (only good move)", () => {
   });
 
   describe("§5.3 real stake: win%(PV2) < 90", () => {
-    // With win% ≤ 100, a gap of 20 already implies win%(PV2) ≤ 80.
+    // Safeguard (decision A10): with win% ≤ 100, a gap of 20 already
+    // implies win%(PV2) ≤ 80.
     it("accepts win%(PV2) = 80 with a mate as best move", () => {
       expect(
         classify({
@@ -743,7 +744,7 @@ describe("§6 Miss", () => {
       ).toBe("mistake");
     });
 
-    it("rejects a previous Miss (literal reading of §6.1)", () => {
+    it("rejects a previous Miss (decision A11)", () => {
       expect(
         classify({
           ...miss,

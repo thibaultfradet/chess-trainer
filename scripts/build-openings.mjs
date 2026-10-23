@@ -9,7 +9,7 @@
 // - otherwise, the closest named position before it on the line ("play moves
 //   backwards until a named position is found", chess-openings README). When
 //   several lines go through the same position, the deepest named position
-//   wins, then the first line in file order.
+//   wins, then the first line in file order (docs/ANALYSIS.md, decision A8).
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

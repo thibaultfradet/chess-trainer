@@ -59,7 +59,7 @@ export const BRILLIANT_RULES = {
 export const EXCELLENT_RULES = {
   /** 2. win%(PV1) − win%(PV2) ≥ 20. */
   minGap: 20,
-  /** 3. win%(PV2) < 90. */
+  /** 3. win%(PV2) < 90, kept as a safeguard although implied by 2 (A10). */
   maxSecondWin: 90,
 } as const;
 
@@ -161,7 +161,8 @@ function capturedPiece(pos: Position, move: NormalMove): Piece | undefined {
 
 /**
  * The move takes back, on the square where the opponent has just captured,
- * a piece of the same value as the one the opponent took (§4.6, §5.4).
+ * a piece of the same value as the one the opponent took (§4.6, §5.4,
+ * decision A6).
  */
 export function isSameValueRecapture(
   pos: Position,
@@ -222,7 +223,7 @@ export function isSacrifice(
 /**
  * §4.3 Sacrifice kept: after the first 4 half-moves of the principal
  * variation of P1 (fewer if it ends sooner), the player's material balance
- * is still at least 2 points below its balance in P0.
+ * is still at least 2 points below its balance in P0 (decision A7).
  */
 export function isSacrificeKept(
   before: Position,
@@ -339,7 +340,8 @@ export function classifyMove(ctx: MoveContext): MoveClassification {
   if (best) {
     return result("best");
   }
-  // 5. Miss, §6: replaces Mistake or Blunder.
+  // 5. Miss, §6: replaces Mistake or Blunder. Only a previous Mistake or
+  // Blunder counts, not a previous Miss (decision A11).
   const previous = ctx.previousMove;
   if (
     loss > LOSS_THRESHOLDS.inaccuracy &&
