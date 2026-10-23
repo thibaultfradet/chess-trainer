@@ -121,3 +121,25 @@ Un coup qui serait une Erreur ou une Gaffe devient « Occasion manquée » si :
 - **A2.** Seuils 2 / 5 / 10 / 20 / >20, non configurables.
 - **A3.** Profondeur par défaut 18 (préréglages 14 / 18 / 22).
 - **A4.** Précision : algorithme Lichess.
+- **A5.** Précision par coup : code de référence de lila
+  (`AccuracyPercent.fromWinPercents`). 100 si le coup ne perd rien
+  (`winAfter ≥ winBefore`), sinon la formule du §2 avec les constantes exactes de
+  lila, **+ 1** (« bonus d'incertitude »), bornée à [0, 100]. Chiffres identiques
+  à ceux de Lichess. Les mats restent à 100 / 0 (§1), alors que lila les borne à
+  ±1000 cp.
+- **A6.** Reprise de même valeur (§4.6, §5.4) : le coup capture, sur la case où
+  l'adversaire vient de capturer, une pièce de même valeur que celle qu'il a prise
+  (prise en passant comprise).
+- **A7.** Sacrifice maintenu (§4.3) : bilan mesuré à la fin des 4 demi-coups de la
+  variante principale de P1, ou à la fin de la variante si elle est plus courte
+  (mat). Une variante vide ne maintient pas le sacrifice.
+- **A8.** Positions intermédiaires de la base d'ouvertures (§7) : nom de la
+  position nommée la plus proche avant elle sur la ligne. Si plusieurs lignes y
+  passent (transposition), la position nommée la plus profonde l'emporte, puis
+  l'ordre des fichiers (`a.tsv` → `e.tsv`).
+- **A9.** Noms d'ouvertures en anglais, tels que dans la source, pour l'instant.
+  Une éventuelle traduction sera décidée avec le rapport.
+- **A10.** §5.3 (`win%(PV2) < 90`) conservé comme garde-fou, bien qu'il soit
+  impliqué par §5.2 : un écart ≥ 20 donne déjà `win%(PV2) ≤ 80`.
+- **A11.** §6.1 lu à la lettre : seul un coup adverse classé Erreur ou Gaffe
+  déclenche l'Occasion manquée ; une Occasion manquée adverse ne compte pas.
