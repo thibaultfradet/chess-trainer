@@ -10,43 +10,47 @@ import {
   weightedMean,
 } from "./accuracy.ts";
 
-// Expected values computed by hand from the §2 formula:
-// accuracy = clamp(103.1668 × exp(−0.04354 × loss) − 3.1669, 0, 100)
+// Expected values computed by hand from the lila formula (decision A5):
+// accuracy = clamp(103.1668 × exp(−0.04354 × loss) − 3.1669 + 1, 0, 100),
+// and 100 when the move loses nothing.
 const ACC = {
-  loss0: 99.999885,
-  loss2: 91.395376,
-  loss5: 79.8153,
-  loss10: 63.579828,
-  loss20: 40.016819,
-  loss30: 24.772048,
-  loss40: 14.909002,
+  loss2: 92.395376,
+  loss5: 80.8153,
+  loss10: 64.579828,
+  loss20: 41.016819,
+  loss30: 25.772048,
+  loss40: 15.909002,
+  loss80: 1.000171,
 };
 
-describe("accuracyFromLoss (§2 per-move formula)", () => {
-  it("gives ~100 for a perfect move", () => {
-    expect(accuracyFromLoss(0)).toBeCloseTo(ACC.loss0, 5);
+describe("accuracyFromLoss (§2 formula, lila code: decision A5)", () => {
+  it("gives exactly 100 to a move without loss", () => {
+    expect(accuracyFromLoss(0)).toBe(100);
+    expect(accuracyFromLoss(-10)).toBe(100);
   });
 
-  it("matches hand-computed values", () => {
+  it("matches hand-computed values, uncertainty bonus of 1 included", () => {
     expect(accuracyFromLoss(2)).toBeCloseTo(ACC.loss2, 5);
     expect(accuracyFromLoss(5)).toBeCloseTo(ACC.loss5, 5);
     expect(accuracyFromLoss(10)).toBeCloseTo(ACC.loss10, 5);
     expect(accuracyFromLoss(20)).toBeCloseTo(ACC.loss20, 5);
     expect(accuracyFromLoss(30)).toBeCloseTo(ACC.loss30, 5);
     expect(accuracyFromLoss(40)).toBeCloseTo(ACC.loss40, 5);
+    expect(accuracyFromLoss(80)).toBeCloseTo(ACC.loss80, 5);
   });
 
   it("is clamped to [0, 100]", () => {
+    // 103.1668 × exp(−0.04354 × 0.01) − 3.1669 + 1 ≈ 100.96 → 100.
+    expect(accuracyFromLoss(0.01)).toBe(100);
     expect(accuracyFromLoss(100)).toBe(0);
-    expect(accuracyFromLoss(-10)).toBeCloseTo(ACC.loss0, 5);
-    expect(accuracyFromLoss(80)).toBeGreaterThan(0);
   });
 });
 
 describe("moveAccuracy", () => {
-  it("uses loss = max(0, winBefore − winAfter)", () => {
+  it("uses loss = winBefore − winAfter, 100 when winAfter ≥ winBefore", () => {
     expect(moveAccuracy(70, 60)).toBeCloseTo(ACC.loss10, 5);
-    expect(moveAccuracy(60, 70)).toBeCloseTo(ACC.loss0, 5);
+    expect(moveAccuracy(60, 70)).toBe(100);
+    expect(moveAccuracy(60, 60)).toBe(100);
   });
 });
 
@@ -118,30 +122,30 @@ describe("gameAccuracy (Lichess algorithm)", () => {
 
   it("averages the weighted mean and the harmonic mean", () => {
     const result = gameAccuracy({ whiteWinPercents, startColor: "white" });
-    // White: weighted (63.579828×5 + 14.909002×12) / 17 = 29.223951,
-    // harmonic 2 / (1/63.579828 + 1/14.909002) = 24.154056.
-    expect(result.white).toBeCloseTo((29.223951 + 24.154056) / 2, 4);
-    // Black: weighted (24.772048×12 + 79.8153×2.5) / 14.5 = 34.262264,
-    // harmonic 2 / (1/24.772048 + 1/79.8153) = 37.809323.
-    expect(result.black).toBeCloseTo((34.262264 + 37.809323) / 2, 4);
+    // White: weighted (64.579828×5 + 15.909002×12) / 17 = 30.223951,
+    // harmonic 2 / (1/64.579828 + 1/15.909002) = 25.529023.
+    expect(result.white).toBeCloseTo((30.223951 + 25.529023) / 2, 4);
+    // Black: weighted (25.772048×12 + 80.8153×2.5) / 14.5 = 35.262264,
+    // harmonic 2 / (1/25.772048 + 1/80.8153) = 39.081107.
+    expect(result.black).toBeCloseTo((35.262264 + 39.081107) / 2, 4);
   });
 
-  it("gives ~100 to both players when nothing changes", () => {
+  it("gives 100 to both players when nothing changes", () => {
     const result = gameAccuracy({
       whiteWinPercents: [50, 50, 50, 50, 50],
       startColor: "white",
     });
-    expect(result.white).toBeCloseTo(ACC.loss0, 5);
-    expect(result.black).toBeCloseTo(ACC.loss0, 5);
+    expect(result.white).toBe(100);
+    expect(result.black).toBe(100);
   });
 
   it("assigns the first move to the side to move in the initial position", () => {
     const result = gameAccuracy({ whiteWinPercents, startColor: "black" });
     // Move 0 is now Black's: Black's win% goes 50 → 60 (no loss), etc.
     // Black: moves 0 (loss 0, weight 5) and 2 (loss 0, weight 12).
-    expect(result.black).toBeCloseTo(ACC.loss0, 5);
+    expect(result.black).toBe(100);
     // White: moves 1 (40 → 70, no loss, weight 12) and 3 (30 → 35, no loss).
-    expect(result.white).toBeCloseTo(ACC.loss0, 5);
+    expect(result.white).toBe(100);
   });
 
   it("excludes Forced moves from the accuracy", () => {
@@ -152,7 +156,7 @@ describe("gameAccuracy (Lichess algorithm)", () => {
     });
     // Black only keeps move 3 (loss 5).
     expect(result.black).toBeCloseTo(ACC.loss5, 4);
-    expect(result.white).toBeCloseTo((29.223951 + 24.154056) / 2, 4);
+    expect(result.white).toBeCloseTo((30.223951 + 25.529023) / 2, 4);
   });
 
   it("gives null to a player without any counted move", () => {

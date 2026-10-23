@@ -4,14 +4,17 @@
 //   https://github.com/lichess-org/lila/blob/master/modules/analyse/src/main/AccuracyPercent.scala
 // - scalalib `Maths` (`standardDeviation`, `weightedMean`, `harmonicMean`):
 //   https://github.com/lichess-org/scalalib/blob/master/lila/src/main/scala/Maths.scala
-// Per-move formula as written in docs/ANALYSIS.md §2, with the exact constants
-// of lila (the document shows them rounded).
+// Per-move accuracy exactly as lila `fromWinPercents` (decision A5): 100 when
+// the move loses nothing, otherwise the §2 formula with the exact constants of
+// lila plus a 1-point uncertainty bonus, within [0, 100].
 import type { ByColor, Color } from "chessops";
 import { opposite } from "chessops";
 
 export const ACCURACY_SCALE = 103.1668100711649;
 export const ACCURACY_DECAY = 0.04354415386753951;
 export const ACCURACY_OFFSET = -3.166924740191411;
+/** Uncertainty bonus of lila, "due to imperfect analysis". */
+export const ACCURACY_UNCERTAINTY_BONUS = 1;
 
 /** Bounds of the volatility window size, in moves. */
 export const VOLATILITY_WINDOW_MIN = 2;
@@ -24,12 +27,14 @@ export const VOLATILITY_WEIGHT_MAX = 12;
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
-/** Accuracy of a move from its loss in win% points. */
+/** Accuracy of a move from its loss in win% points: 100 without loss. */
 export function accuracyFromLoss(loss: number): number {
+  if (loss <= 0) {
+    return 100;
+  }
   const raw =
-    ACCURACY_SCALE * Math.exp(-ACCURACY_DECAY * Math.max(0, loss)) +
-    ACCURACY_OFFSET;
-  return clamp(raw, 0, 100);
+    ACCURACY_SCALE * Math.exp(-ACCURACY_DECAY * loss) + ACCURACY_OFFSET;
+  return clamp(raw + ACCURACY_UNCERTAINTY_BONUS, 0, 100);
 }
 
 /** Accuracy of a move from the mover's win% before and after it. */
