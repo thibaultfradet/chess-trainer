@@ -1,0 +1,105 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1100px;
+  padding: 24px;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-muted);
+}
+
+.form input {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+
+.form input[type="number"] {
+  width: 90px;
+}
+
+.form input[aria-invalid="true"] {
+  border-color: #fa412d;
+}
+
+.fen {
+  flex: 1 1 480px;
+}
+
+.form button {
+  padding: 7px 20px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.form button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error {
+  color: #fa412d;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--text-muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.status {
+  font-weight: 600;
+}
+
+.lines {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.lines th,
+.lines td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.lines th {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.pv {
+  font-family: ui-monospace, monospace;
+  word-break: break-word;
+}

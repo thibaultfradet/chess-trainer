@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { AnalysisPage } from "../pages/AnalysisPage.tsx";
+import { EngineDebugPage } from "../pages/EngineDebugPage.tsx";
 import { GamesPage } from "../pages/GamesPage.tsx";
 import { PlayPage } from "../pages/PlayPage.tsx";
 import { SettingsPage } from "../pages/SettingsPage.tsx";
@@ -15,6 +16,8 @@ const router = createBrowserRouter([
       { path: "analyse/:gameId", element: <AnalysisPage /> },
       { path: "jouer", element: <PlayPage /> },
       { path: "reglages", element: <SettingsPage /> },
+      // Debug page, not linked in the navigation.
+      { path: "debug/moteur", element: <EngineDebugPage /> },
     ],
   },
 ]);
