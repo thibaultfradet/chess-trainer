@@ -1,0 +1,95 @@
+// IndexedDB schema (Dexie), see docs/ARCHITECTURE.md "Schéma IndexedDB".
+import Dexie, { type EntityTable, type Table } from "dexie";
+import type { GameClassification } from "../../domain/classify.ts";
+import type { PositionEval } from "../../domain/types.ts";
+
+export const DB_NAME = "chess-trainer";
+
+export type Platform = "pgn" | "chesscom" | "lichess";
+
+export const TIME_CLASSES = [
+  "bullet",
+  "blitz",
+  "rapid",
+  "classical",
+  "correspondence",
+] as const;
+
+export type TimeClass = (typeof TIME_CLASSES)[number];
+
+/** PGN result token. `*` means unknown or game in progress. */
+export type GameResult = "1-0" | "0-1" | "1/2-1/2" | "*";
+
+export type PlayerColor = "white" | "black";
+
+export interface GameRecord {
+  /** `platform:sourceId` for API imports, `pgn:<sha-256>` for manual imports. */
+  id: string;
+  platform: Platform;
+  white: string;
+  black: string;
+  whiteElo: number | null;
+  blackElo: number | null;
+  result: GameResult;
+  /** Start of the game, ms since epoch (UTC), null when unknown. */
+  playedAt: number | null;
+  /** Raw `TimeControl` header, null when absent or unknown. */
+  timeControl: string | null;
+  timeClass: TimeClass | null;
+  /** Color played by the user, null when no username matches. */
+  userColor: PlayerColor | null;
+  pgn: string;
+}
+
+/** Raw MultiPV lines of the engine for a position at a given depth. */
+export type EvaluationRecord = PositionEval;
+
+export interface AnalysisRecord extends GameClassification {
+  gameId: string;
+  depth: number;
+}
+
+export interface CoachTextRecord {
+  gameId: string;
+  ply: number;
+  model: string;
+  text: string;
+}
+
+/** Typed user settings, one entry per key. */
+export interface SettingsMap {
+  usernames: Usernames;
+}
+
+export interface Usernames {
+  chesscom: string;
+  lichess: string;
+}
+
+export type SettingKey = keyof SettingsMap;
+
+export interface SettingRecord<K extends SettingKey = SettingKey> {
+  key: K;
+  value: SettingsMap[K];
+}
+
+export class ChessTrainerDb extends Dexie {
+  declare games: EntityTable<GameRecord, "id">;
+  declare evaluations: Table<EvaluationRecord, [string, number]>;
+  declare analyses: Table<AnalysisRecord, [string, number, number]>;
+  declare coachTexts: Table<CoachTextRecord, [string, number, string]>;
+  declare settings: EntityTable<SettingRecord, "key">;
+
+  constructor(name: string = DB_NAME) {
+    super(name);
+    this.version(1).stores({
+      games: "id, platform, timeClass, result, playedAt, userColor",
+      evaluations: "[fen+depth]",
+      analyses: "[gameId+depth+algoVersion], gameId",
+      coachTexts: "[gameId+ply+model]",
+      settings: "key",
+    });
+  }
+}
+
+export const db = new ChessTrainerDb();
