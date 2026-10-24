@@ -110,6 +110,15 @@ export function createGamesRepo(db: ChessTrainerDb) {
       return games.sort(byDateDesc);
     },
 
+    /** Sets the user color of every stored game. */
+    async updateUserColors(
+      colorOf: (game: GameRecord) => PlayerColor | null,
+    ): Promise<void> {
+      await db.games.toCollection().modify((game) => {
+        game.userColor = colorOf(game);
+      });
+    },
+
     async delete(id: string): Promise<void> {
       await db.games.delete(id);
     },
