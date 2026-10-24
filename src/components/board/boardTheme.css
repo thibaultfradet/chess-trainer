@@ -1,0 +1,79 @@
+/*
+ * chessground theme on the tokens of docs/UI.md §1. Global on purpose: the
+ * elements are created by chessground, outside of CSS Modules.
+ */
+
+/* Light and dark squares; a8 (top left) is light in both orientations. */
+cg-board {
+  background-color: var(--board-light);
+  background-image: conic-gradient(
+    var(--board-dark) 0 25%,
+    transparent 0 50%,
+    var(--board-dark) 0 75%,
+    transparent 0
+  );
+  background-size: 25% 25%;
+}
+
+cg-board square.last-move,
+cg-board square.selected {
+  background-color: var(--highlight-last);
+}
+
+cg-board square.hint {
+  background-color: var(--highlight-hint);
+}
+
+cg-board square.move-dest {
+  background: radial-gradient(rgba(0, 0, 0, 0.14) 19%, rgba(0, 0, 0, 0) 20%);
+}
+
+cg-board square.oc.move-dest {
+  background: radial-gradient(
+    transparent 0%,
+    transparent 79%,
+    rgba(0, 0, 0, 0.14) 80%
+  );
+}
+
+cg-board square.move-dest:hover,
+cg-board square.move-dest.hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+cg-board square.check {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 0, 0, 1) 0%,
+    rgba(231, 0, 0, 1) 25%,
+    rgba(169, 0, 0, 0) 89%,
+    rgba(158, 0, 0, 0) 100%
+  );
+}
+
+/* Brush opacities come from the tokens only. */
+.cg-wrap .cg-shapes {
+  opacity: 1;
+}
+
+/* Coordinates inside the edge squares, in the color of the other square. */
+.cg-wrap coords {
+  font-family: var(--font-family);
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 1;
+}
+
+.orientation-white .ranks :nth-child(odd),
+.orientation-white .files :nth-child(even),
+.orientation-black .ranks :nth-child(even),
+.orientation-black .files :nth-child(odd) {
+  color: var(--board-light);
+}
+
+.orientation-white .ranks :nth-child(even),
+.orientation-white .files :nth-child(odd),
+.orientation-black .ranks :nth-child(odd),
+.orientation-black .files :nth-child(even) {
+  color: var(--board-dark);
+}

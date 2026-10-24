@@ -4,6 +4,16 @@ export const fr = {
     name: "Chess Trainer",
     navigation: "Navigation principale",
   },
+  board: {
+    promotion: "Promotion",
+    promotionPieces: {
+      queen: { short: "D", name: "Dame" },
+      rook: { short: "T", name: "Tour" },
+      bishop: { short: "F", name: "Fou" },
+      knight: { short: "C", name: "Cavalier" },
+    },
+    cancelPromotion: "Annuler la promotion",
+  },
   coachStatus: {
     online: "Coach disponible",
     offline: "Coach hors ligne",
