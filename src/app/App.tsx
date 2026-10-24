@@ -5,11 +5,11 @@ import { EngineDebugPage } from "../pages/EngineDebugPage.tsx";
 import { GamesPage } from "../pages/GamesPage.tsx";
 import { PlayPage } from "../pages/PlayPage.tsx";
 import { SettingsPage } from "../pages/SettingsPage.tsx";
-import { Layout } from "./Layout.tsx";
+import { AppLayout } from "./AppLayout.tsx";
 
 const router = createBrowserRouter([
   {
-    element: <Layout />,
+    element: <AppLayout />,
     children: [
       { index: true, element: <Navigate to="/parties" replace /> },
       { path: "parties", element: <GamesPage /> },

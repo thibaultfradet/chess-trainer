@@ -1,5 +1,13 @@
 // User-facing French labels. Every UI string lives here.
 export const fr = {
+  app: {
+    name: "Chess Trainer",
+    navigation: "Navigation principale",
+  },
+  coachStatus: {
+    online: "Coach disponible",
+    offline: "Coach hors ligne",
+  },
   classifications: {
     brilliant: "Brillant",
     excellent: "Excellent",
