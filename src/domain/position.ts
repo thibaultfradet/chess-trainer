@@ -1,7 +1,7 @@
 // FEN helpers shared by the domain modules.
 import type { NormalMove, Position } from "chessops";
-import { isNormal, parseUci } from "chessops";
-import { Chess, normalizeMove } from "chessops/chess";
+import { isNormal, makeUci, parseUci, squareRank } from "chessops";
+import { castlingSide, Chess, normalizeMove } from "chessops/chess";
 import { makeFen, parseFen } from "chessops/fen";
 
 /** Parses a FEN into a chessops position. Throws on an invalid FEN. */
@@ -42,4 +42,22 @@ export function parseLegalUci(pos: Position, uci: string): NormalMove {
 /** Plays a UCI move on `pos` (mutated). Throws on an illegal move. */
 export function playUci(pos: Position, uci: string): void {
   pos.play(parseLegalUci(pos, uci));
+}
+
+/**
+ * Standard UCI of a legal move: castling is written king to destination
+ * square (`e1g1`), whatever the input form (king to rook or king to square).
+ */
+export function toStandardUci(pos: Position, move: NormalMove): string {
+  const normalized = normalizeMove(pos, move);
+  if (!isNormal(normalized)) {
+    throw new Error(`Not a normal move: ${makeUci(move)}`);
+  }
+  const side = castlingSide(pos, normalized);
+  if (!side) {
+    return makeUci(normalized);
+  }
+  const rank = squareRank(normalized.from);
+  const file = side === "a" ? 2 : 6;
+  return makeUci({ from: normalized.from, to: rank * 8 + file });
 }
