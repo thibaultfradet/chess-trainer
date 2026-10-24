@@ -13,8 +13,7 @@ export function createSettingsRepo(db: ChessTrainerDb) {
       key: K,
     ): Promise<SettingsMap[K] | undefined> {
       const record = (await db.settings.get(key)) as
-        | SettingRecord<K>
-        | undefined;
+        SettingRecord<K> | undefined;
       return record?.value;
     },
 
