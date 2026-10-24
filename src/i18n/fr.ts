@@ -1,5 +1,18 @@
 // User-facing French labels. Every UI string lives here.
 export const fr = {
+  classifications: {
+    brilliant: "Brillant",
+    excellent: "Excellent",
+    best: "Meilleur coup",
+    veryGood: "Très bon",
+    good: "Bon",
+    book: "Théorie",
+    forced: "Forcé",
+    inaccuracy: "Imprécision",
+    mistake: "Erreur",
+    blunder: "Gaffe",
+    miss: "Occasion manquée",
+  },
   pages: {
     games: { title: "Parties" },
     analysis: { title: "Analyse" },
