@@ -7,8 +7,9 @@ import {
   pgnGameId,
   platformOf,
   splitPgn,
+  parsePgnTime,
+  playedAtOf,
   timeClassOf,
-  userColorOf,
 } from "./pgn.ts";
 
 const GAME_1 = `[Event "Live Chess"]
@@ -138,11 +139,33 @@ describe("header helpers", () => {
     expect(parsePgnDate(undefined)).toBeNull();
   });
 
-  it("finds the user color case-insensitively", () => {
-    expect(userColorOf("Alice", "Bruno", ["alice"])).toBe("white");
-    expect(userColorOf("Carla", "ALICE", ["", " Alice "])).toBe("black");
-    expect(userColorOf("Carla", "Bruno", ["alice", "alice2"])).toBeNull();
-    expect(userColorOf("Carla", "Bruno", [])).toBeNull();
+  it("parses times", () => {
+    expect(parsePgnTime("00:00:00")).toBe(0);
+    expect(parsePgnTime("14:05:09")).toBe(((14 * 60 + 5) * 60 + 9) * 1000);
+    expect(parsePgnTime("24:00:00")).toBeNull();
+    expect(parsePgnTime("??:??:??")).toBeNull();
+    expect(parsePgnTime(undefined)).toBeNull();
+  });
+
+  it("prefers UTCDate and UTCTime to Date", () => {
+    const headers = (entries: Record<string, string>) =>
+      new Map(Object.entries(entries));
+    expect(
+      playedAtOf(
+        headers({
+          Date: "2024.03.15",
+          UTCDate: "2024.03.14",
+          UTCTime: "23:30:00",
+        }),
+      ),
+    ).toBe(Date.UTC(2024, 2, 14, 23, 30, 0));
+    expect(playedAtOf(headers({ UTCDate: "2024.03.14" }))).toBe(
+      Date.UTC(2024, 2, 14),
+    );
+    expect(
+      playedAtOf(headers({ Date: "2024.03.15", UTCDate: "????.??.??" })),
+    ).toBe(Date.UTC(2024, 2, 15));
+    expect(playedAtOf(headers({}))).toBeNull();
   });
 });
 
@@ -227,9 +250,16 @@ describe("importPgn", () => {
     const noMoves = `[White "X"]\n[Black "Y"]\n[Result "*"]\n\n*`;
     const badFen = `[White "F"]\n[Black "G"]\n[FEN "not a fen"]\n[SetUp "1"]\n\n1. e4 *`;
     const variant = `[White "H"]\n[Black "I"]\n[Variant "Crazyhouse"]\n\n1. e4 *`;
-    const text = [GAME_1, illegal, noMoves, badFen, variant, GAME_3].join(
-      "\n\n",
-    );
+    const chess960 = `[White "L"]\n[Black "M"]\n[Variant "Chess960"]\n[SetUp "1"]\n[FEN "bqnb1rkr/pp3ppp/3ppn2/2p5/5P2/P2P4/NPP1P1PP/BQ1BNRKR w HFhf - 2 9"]\n\n9. g3 *`;
+    const text = [
+      GAME_1,
+      illegal,
+      noMoves,
+      badFen,
+      variant,
+      chess960,
+      GAME_3,
+    ].join("\n\n");
 
     const { games, errors } = await importPgn(text, []);
     expect(games.map((g) => g.white)).toEqual(["Alice", "Denis"]);
@@ -238,7 +268,13 @@ describe("importPgn", () => {
         index: 2,
         white: "Carla",
         black: "alice",
-        reason: { kind: "illegalMove", ply: 3, san: "Qh5" },
+        reason: {
+          kind: "illegalMove",
+          ply: 3,
+          moveNumber: 2,
+          color: "black",
+          san: "Qh5",
+        },
       },
       { index: 3, white: "X", black: "Y", reason: { kind: "noMoves" } },
       { index: 4, white: "F", black: "G", reason: { kind: "invalidPosition" } },
@@ -247,6 +283,12 @@ describe("importPgn", () => {
         white: "H",
         black: "I",
         reason: { kind: "unsupportedVariant", variant: "Crazyhouse" },
+      },
+      {
+        index: 6,
+        white: "L",
+        black: "M",
+        reason: { kind: "unsupportedVariant", variant: "Chess960" },
       },
     ]);
   });

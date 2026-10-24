@@ -15,8 +15,9 @@ import type {
   PlayerColor,
   TimeClass,
 } from "../db/schema.ts";
+import { userColorOf } from "./usernames.ts";
 
-const BOM = "﻿";
+const BOM = "\uFEFF";
 const HEADER_LINE = /^\s*\[\s*[A-Za-z0-9][A-Za-z0-9_+#=:-]*\s+"/;
 
 /**
@@ -176,25 +177,33 @@ export function parsePgnDate(value: string | undefined): number | null {
   return time;
 }
 
+/** Offset (ms) of a PGN time `HH:MM:SS`, null when absent or invalid. */
+export function parsePgnTime(value: string | undefined): number | null {
+  const match = /^(\d{2}):(\d{2}):(\d{2})$/.exec(value?.trim() ?? "");
+  if (!match) {
+    return null;
+  }
+  const [hours, minutes, seconds] = [match[1], match[2], match[3]].map(
+    Number,
+  ) as [number, number, number];
+  if (hours > 23 || minutes > 59 || seconds > 59) {
+    return null;
+  }
+  return ((hours * 60 + minutes) * 60 + seconds) * 1000;
+}
+
 /**
- * Color of the user in a game: the side whose name matches one of the
- * usernames, case-insensitively. Null when none matches.
+ * Start of a game, ms since epoch: `UTCDate` + `UTCTime` when `UTCDate` is
+ * complete (Chess.com, Lichess), otherwise `Date` at UTC midnight.
  */
-export function userColorOf(
-  white: string,
-  black: string,
-  usernames: readonly string[],
-): PlayerColor | null {
-  const names = new Set(
-    usernames.map((name) => name.trim().toLowerCase()).filter(Boolean),
-  );
-  if (names.has(white.trim().toLowerCase())) {
-    return "white";
+export function playedAtOf(
+  headers: ReadonlyMap<string, string>,
+): number | null {
+  const utcDate = parsePgnDate(headers.get("UTCDate"));
+  if (utcDate !== null) {
+    return utcDate + (parsePgnTime(headers.get("UTCTime")) ?? 0);
   }
-  if (names.has(black.trim().toLowerCase())) {
-    return "black";
-  }
-  return null;
+  return parsePgnDate(headers.get("Date"));
 }
 
 async function sha256Hex(text: string): Promise<string> {
@@ -237,8 +246,17 @@ export type PgnErrorReason =
   | { kind: "invalidPosition" }
   | { kind: "unsupportedVariant"; variant: string }
   | { kind: "noMoves" }
-  /** `ply`: 0-based index of the move in the mainline. */
-  | { kind: "illegalMove"; ply: number; san: string };
+  /**
+   * `ply`: 0-based index of the move in the mainline; `moveNumber` and
+   * `color`: its full move number and side, for display.
+   */
+  | {
+      kind: "illegalMove";
+      ply: number;
+      moveNumber: number;
+      color: PlayerColor;
+      san: string;
+    };
 
 export interface PgnImportError {
   /** 1-based position of the game in the imported text. */
@@ -251,6 +269,24 @@ export interface PgnImportError {
 export interface PgnImportResult {
   games: GameRecord[];
   errors: PgnImportError[];
+}
+
+/**
+ * `Variant` header values of standard chess. Others, including Chess960
+ * (which chessops parses with the standard rules), are not supported.
+ */
+const STANDARD_VARIANTS = new Set([
+  "standard",
+  "chess",
+  "from position",
+  "classical",
+  "normal",
+]);
+
+function isStandardVariant(variant: string | undefined): boolean {
+  return (
+    variant === undefined || STANDARD_VARIANTS.has(variant.trim().toLowerCase())
+  );
 }
 
 type ParsedGame =
@@ -281,14 +317,12 @@ function parseSingleGame(raw: string): ParsedGame | null {
     };
   }
   const pos: Position = start.value;
-  if (pos.rules !== "chess") {
+  const variant = game.headers.get("Variant");
+  if (pos.rules !== "chess" || !isStandardVariant(variant)) {
     return {
       ok: false,
       game,
-      reason: {
-        kind: "unsupportedVariant",
-        variant: game.headers.get("Variant") ?? pos.rules,
-      },
+      reason: { kind: "unsupportedVariant", variant: variant ?? pos.rules },
     };
   }
   const sanMoves: string[] = [];
@@ -298,7 +332,13 @@ function parseSingleGame(raw: string): ParsedGame | null {
       return {
         ok: false,
         game,
-        reason: { kind: "illegalMove", ply: sanMoves.length, san: node.san },
+        reason: {
+          kind: "illegalMove",
+          ply: sanMoves.length,
+          moveNumber: pos.fullmoves,
+          color: pos.turn,
+          san: node.san,
+        },
       };
     }
     sanMoves.push(makeSanAndPlay(pos, move));
@@ -350,7 +390,7 @@ export async function importPgn(
       whiteElo: parseElo(headers.get("WhiteElo")),
       blackElo: parseElo(headers.get("BlackElo")),
       result: parseResult(result),
-      playedAt: parsePgnDate(date),
+      playedAt: playedAtOf(headers),
       timeControl: timeControl === "?" ? null : timeControl,
       timeClass: timeClassOf(timeControl ?? undefined),
       userColor: userColorOf(white, black, usernames),
