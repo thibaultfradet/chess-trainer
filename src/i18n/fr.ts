@@ -1,4 +1,10 @@
 // User-facing French labels. Every UI string lives here.
+
+/** Singular for 0 and 1, plural above, as in French. */
+function plural(count: number, singular: string, pluralForm: string): string {
+  return `${count} ${count > 1 ? pluralForm : singular}`;
+}
+
 export const fr = {
   app: {
     name: "Chess Trainer",
@@ -32,11 +38,84 @@ export const fr = {
     blunder: "Gaffe",
     miss: "Occasion manquée",
   },
+  common: {
+    close: "Fermer",
+    none: "—",
+  },
   pages: {
-    games: { title: "Parties" },
+    games: {
+      title: "Parties",
+      import: "Importer",
+      empty: "Aucune partie importée. Cliquez sur « Importer » pour commencer.",
+      analyse: "Analyser",
+      columns: {
+        date: "Date",
+        platform: "Plateforme",
+        timeClass: "Cadence",
+        opponent: "Adversaire",
+        result: "Résultat",
+      },
+      platforms: {
+        pgn: "PGN",
+        chesscom: "Chess.com",
+        lichess: "Lichess",
+      },
+      timeClasses: {
+        bullet: "Bullet",
+        blitz: "Blitz",
+        rapid: "Rapide",
+        classical: "Classique",
+        correspondence: "Correspondance",
+      },
+      outcomes: {
+        win: "Victoire",
+        draw: "Nulle",
+        loss: "Défaite",
+      },
+      importModal: {
+        title: "Importer des parties",
+        tabs: {
+          paste: "Coller un PGN",
+          file: "Fichier PGN",
+          api: "Chess.com / Lichess",
+        },
+        comingSoon: "Bientôt disponible",
+        pastePlaceholder: "Collez ici une ou plusieurs parties au format PGN",
+        submit: "Importer",
+        failed: "L'import a échoué.",
+      },
+      summary: {
+        imported: (count: number) =>
+          plural(count, "partie importée", "parties importées"),
+        duplicates: (count: number) =>
+          plural(count, "doublon ignoré", "doublons ignorés"),
+        errors: (count: number) => plural(count, "erreur", "erreurs"),
+      },
+      importErrors: {
+        game: (index: number, fileName: string | null) =>
+          fileName === null
+            ? `Partie ${index}`
+            : `Partie ${index} de ${fileName}`,
+        syntax: "PGN illisible",
+        invalidPosition: "position de départ (FEN) invalide",
+        unsupportedVariant: (variant: string) =>
+          `variante non prise en charge (${variant})`,
+        noMoves: "aucun coup",
+        illegalMove: (move: string) => `coup ${move} illégal`,
+      },
+    },
     analysis: { title: "Analyse" },
     play: { title: "Jouer" },
-    settings: { title: "Réglages" },
+    settings: {
+      title: "Réglages",
+      usernames: {
+        title: "Mes pseudos",
+        chesscom: "Pseudo Chess.com",
+        lichess: "Pseudo Lichess",
+        save: "Enregistrer",
+        saved: "Pseudos enregistrés",
+      },
+    },
     debugEngine: {
       title: "Débogage du moteur",
       fen: "FEN",
