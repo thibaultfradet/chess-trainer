@@ -13,6 +13,7 @@ export const fr = {
       knight: { short: "C", name: "Cavalier" },
     },
     cancelPromotion: "Annuler la promotion",
+    evaluation: "Évaluation",
   },
   coachStatus: {
     online: "Coach disponible",

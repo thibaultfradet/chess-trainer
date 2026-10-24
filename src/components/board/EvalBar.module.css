@@ -1,0 +1,52 @@
+.bar {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--eval-black);
+}
+
+.white {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  background: var(--eval-white);
+  transition: height 300ms ease;
+}
+
+.fromBottom {
+  bottom: 0;
+}
+
+.fromTop {
+  top: 0;
+}
+
+.label {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.labelBottom {
+  bottom: 5px;
+}
+
+.labelTop {
+  top: 5px;
+}
+
+.onWhite {
+  color: var(--eval-black);
+}
+
+.onBlack {
+  color: var(--eval-white);
+}
