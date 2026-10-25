@@ -1,0 +1,228 @@
+import "fake-indexeddb/auto";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ALGO_VERSION } from "../../domain/classify.ts";
+import type { PositionEval } from "../../domain/types.ts";
+import { createAnalysesRepo } from "../db/analysesRepo.ts";
+import { createEvaluationsRepo } from "../db/evaluationsRepo.ts";
+import { ChessTrainerDb } from "../db/schema.ts";
+import type { SearchOptions } from "../engine/EngineClient.ts";
+import {
+  AnalysisCancelledError,
+  analyzeGame,
+  gamePositions,
+  type AnalysisEngine,
+  type AnalyzeGameDeps,
+  type GameAnalysisProgress,
+} from "./analyzeGame.ts";
+
+const INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+// Scholar's mate: the final position is checkmate.
+const MOVES = ["e2e4", "e7e5", "d1h5", "b8c6", "f1c4", "g8f6", "h5f7"];
+const FENS = gamePositions(INITIAL_FEN, MOVES);
+const GAME_ID = "pgn:scholar";
+
+function evaluation(fen: string, depth: number, cp = 0): PositionEval {
+  return {
+    fen,
+    depth,
+    lines: [{ multipv: 1, depth, score: { kind: "cp", value: cp }, pv: [] }],
+  };
+}
+
+interface PendingSearch {
+  fen: string;
+  options: SearchOptions;
+  resolve(result: PositionEval): void;
+}
+
+/** Fake engine client: instant searches, or held ones driven by the test. */
+class FakeEngine implements AnalysisEngine {
+  readonly searched: string[] = [];
+  stopCalls = 0;
+  /** Searches with this 1-based rank wait for the test or for `stop()`. */
+  holdSearch: number | null = null;
+  pending: PendingSearch | null = null;
+
+  analyse(fen: string, options: SearchOptions): Promise<PositionEval> {
+    this.searched.push(fen);
+    const depth = "depth" in options ? options.depth : 0;
+    if (this.searched.length !== this.holdSearch) {
+      return Promise.resolve(evaluation(fen, depth));
+    }
+    return new Promise((resolve) => {
+      this.pending = { fen, options, resolve };
+    });
+  }
+
+  async stop(): Promise<void> {
+    this.stopCalls += 1;
+    // A stopped search resolves with what it reached so far.
+    const pending = this.pending;
+    this.pending = null;
+    pending?.resolve(evaluation(pending.fen, 5));
+  }
+
+  async waitForPending(): Promise<PendingSearch> {
+    for (let i = 0; i < 100 && !this.pending; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    if (!this.pending) {
+      throw new Error("No pending search");
+    }
+    return this.pending;
+  }
+}
+
+let dbCounter = 0;
+let db: ChessTrainerDb;
+let engine: FakeEngine;
+let deps: AnalyzeGameDeps;
+
+beforeEach(() => {
+  dbCounter += 1;
+  db = new ChessTrainerDb(`analyze-test-${dbCounter}`);
+  engine = new FakeEngine();
+  deps = {
+    engine,
+    evaluations: createEvaluationsRepo(db),
+    analyses: createAnalysesRepo(db),
+    isBook: () => false,
+  };
+});
+
+afterEach(async () => {
+  await db.delete();
+});
+
+const request = (depth = 18) => ({
+  gameId: GAME_ID,
+  initialFen: INITIAL_FEN,
+  moves: MOVES,
+  depth,
+});
+
+describe("gamePositions", () => {
+  it("lists the n + 1 positions of the game", () => {
+    expect(FENS).toHaveLength(MOVES.length + 1);
+    expect(FENS[0]).toBe(INITIAL_FEN);
+    expect(FENS[1]).toBe(
+      "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    );
+  });
+});
+
+describe("analyzeGame", () => {
+  it("searches every position without cache, then stores everything", async () => {
+    const progress: GameAnalysisProgress[] = [];
+    const analysis = await analyzeGame(
+      { ...request(), onProgress: (p) => progress.push(p) },
+      deps,
+    );
+
+    // The final checkmate is resolved from the rules, not searched.
+    expect(engine.searched).toEqual(FENS.slice(0, -1));
+    expect(progress).toEqual(
+      FENS.map((_, i) => ({ done: i, total: FENS.length })).concat({
+        done: FENS.length,
+        total: FENS.length,
+      }),
+    );
+    expect(analysis).toMatchObject({
+      gameId: GAME_ID,
+      depth: 18,
+      algoVersion: ALGO_VERSION,
+    });
+    expect(analysis.moves).toHaveLength(MOVES.length);
+    expect(await db.evaluations.count()).toBe(FENS.length - 1);
+    expect(await db.analyses.get([GAME_ID, 18, ALGO_VERSION])).toEqual(
+      analysis,
+    );
+  });
+
+  it("searches with MultiPV 2 at the requested depth", async () => {
+    engine.holdSearch = 1;
+    const promise = analyzeGame(request(14), deps);
+    const pending = await engine.waitForPending();
+    expect(pending.options).toEqual({ depth: 14, multiPv: 2 });
+    pending.resolve(evaluation(pending.fen, 14));
+    engine.pending = null;
+    await promise;
+  });
+
+  it("uses the cached evaluations and searches only the others", async () => {
+    await db.evaluations.bulkPut([
+      evaluation(FENS[0]!, 18),
+      evaluation(FENS[3]!, 18),
+    ]);
+    await analyzeGame(request(), deps);
+    expect(engine.searched).toEqual(
+      FENS.slice(0, -1).filter((_, i) => i !== 0 && i !== 3),
+    );
+  });
+
+  it("accepts a deeper cached evaluation, not a shallower one", async () => {
+    await db.evaluations.bulkPut([
+      evaluation(FENS[1]!, 22, 40),
+      evaluation(FENS[2]!, 14),
+    ]);
+    const analysis = await analyzeGame(request(), deps);
+    expect(engine.searched).not.toContain(FENS[1]);
+    expect(engine.searched).toContain(FENS[2]);
+    // The deeper evaluation is the one classified: e4 gains 40 cp.
+    expect(analysis.moves[0]?.winAfter).toBeGreaterThan(50);
+    expect(await db.evaluations.count()).toBe(FENS.length);
+  });
+
+  it("returns an existing analysis without evaluating anything", async () => {
+    const first = await analyzeGame(request(), deps);
+    engine.searched.length = 0;
+    await db.evaluations.clear();
+
+    const progress: GameAnalysisProgress[] = [];
+    const second = await analyzeGame(
+      { ...request(), onProgress: (p) => progress.push(p) },
+      deps,
+    );
+    expect(second).toEqual(first);
+    expect(engine.searched).toEqual([]);
+    expect(progress).toEqual([]);
+  });
+
+  it("reuses the evaluations of a deeper analysis at another depth", async () => {
+    await analyzeGame(request(22), deps);
+    engine.searched.length = 0;
+    const analysis = await analyzeGame(request(18), deps);
+    expect(engine.searched).toEqual([]);
+    expect(analysis.depth).toBe(18);
+    expect(await db.analyses.count()).toBe(2);
+  });
+
+  it("stops the engine on cancel and writes no analysis", async () => {
+    engine.holdSearch = 3;
+    const controller = new AbortController();
+    const promise = analyzeGame(
+      { ...request(), signal: controller.signal },
+      deps,
+    );
+    await engine.waitForPending();
+    controller.abort();
+
+    await expect(promise).rejects.toBeInstanceOf(AnalysisCancelledError);
+    expect(engine.stopCalls).toBe(1);
+    expect(engine.searched).toHaveLength(3);
+    // The two completed searches stay cached, the stopped one is dropped.
+    const cached = await db.evaluations.toArray();
+    expect(cached.map((e) => e.fen).sort()).toEqual([FENS[0], FENS[1]].sort());
+    expect(cached.every((e) => e.depth === 18)).toBe(true);
+    expect(await db.analyses.count()).toBe(0);
+  });
+
+  it("rejects at once when cancelled before it starts", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      analyzeGame({ ...request(), signal: controller.signal }, deps),
+    ).rejects.toBeInstanceOf(AnalysisCancelledError);
+    expect(engine.searched).toEqual([]);
+  });
+});
