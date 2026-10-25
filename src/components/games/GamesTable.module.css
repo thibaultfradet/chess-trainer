@@ -21,7 +21,11 @@
   background: var(--bg-elevated);
 }
 
-.table td.dot {
+.table td.action {
+  text-align: right;
+}
+
+.dot {
   display: inline-block;
   width: 12px;
   height: 12px;
