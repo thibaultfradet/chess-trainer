@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameRecord } from "../../services/db/schema.ts";
+import type { SourcedImportError } from "../../services/import/importGames.ts";
 import {
   errorText,
   formatDate,
@@ -7,7 +8,6 @@ import {
   opponentLabel,
   resultBadge,
   summaryText,
-  type SourcedImportError,
 } from "./gameFormat.ts";
 
 function game(overrides: Partial<GameRecord> = {}): GameRecord {

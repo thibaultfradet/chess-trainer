@@ -1,6 +1,10 @@
 // Pure display helpers of the games page.
 import { fr } from "../../i18n/fr.ts";
 import type { GameRecord, GameResult } from "../../services/db/schema.ts";
+import type {
+  ImportSummary,
+  SourcedImportError,
+} from "../../services/import/importGames.ts";
 import type { PgnImportError } from "../../services/import/pgn.ts";
 
 const labels = fr.pages.games;
@@ -73,17 +77,6 @@ export function resultBadge(game: GameRecord): ResultBadge | null {
     kind: "outcome",
     outcome: whiteWon === userIsWhite ? "win" : "loss",
   };
-}
-
-export interface ImportSummary {
-  added: number;
-  duplicates: number;
-  errors: SourcedImportError[];
-}
-
-export interface SourcedImportError extends PgnImportError {
-  /** Name of the file the game comes from, null for a pasted text. */
-  fileName: string | null;
 }
 
 /** `12 parties importées, 3 doublons ignorés, 1 erreur` (zeros omitted). */
