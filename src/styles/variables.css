@@ -18,6 +18,8 @@
   --arrow-opacity: 0.8;
   --eval-white: #ffffff;
   --eval-black: #403d39;
+  /* Result badge of a lost game; wins use --accent, draws --text-muted. */
+  --result-loss: #fa412d;
   --radius: 6px;
   --font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
