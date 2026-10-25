@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  readMainline,
   importPgn,
   parseElo,
   parsePgnDate,
@@ -298,5 +299,35 @@ describe("importPgn", () => {
     const { games, errors } = await importPgn(fromFen, []);
     expect(errors).toEqual([]);
     expect(games).toHaveLength(1);
+  });
+});
+
+describe("readMainline", () => {
+  it("reads the mainline in standard UCI and SAN", () => {
+    const pgn = `[White "Alice"]
+[Black "Bruno"]
+
+1. e4 {comment} e5 (1... c5) 2. Nf3 Nc6 3. Bc4 Nf6 4. O-O 1-0`;
+    expect(readMainline(pgn)).toEqual({
+      initialFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      moves: ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "e1g1"],
+      sanMoves: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "O-O"],
+    });
+  });
+
+  it("starts from the FEN header", () => {
+    const fen = "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1";
+    const pgn = `[SetUp "1"]
+[FEN "${fen}"]
+
+1. e4 Kd7 *`;
+    expect(readMainline(pgn)).toMatchObject({
+      initialFen: fen,
+      moves: ["e2e4", "e8d7"],
+    });
+  });
+
+  it("throws on an unreadable game", () => {
+    expect(() => readMainline("1. e4 e4 *")).toThrow();
   });
 });
