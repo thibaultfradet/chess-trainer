@@ -59,6 +59,8 @@ export interface CoachTextRecord {
 /** Typed user settings, one entry per key. */
 export interface SettingsMap {
   usernames: Usernames;
+  /** Engine depth of the game analysis (docs/ANALYSIS.md §8). */
+  analysisDepth: number;
 }
 
 export interface Usernames {

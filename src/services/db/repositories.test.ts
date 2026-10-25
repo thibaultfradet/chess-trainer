@@ -1,19 +1,33 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createAnalysesRepo, type AnalysesRepo } from "./analysesRepo.ts";
+import {
+  createEvaluationsRepo,
+  type EvaluationsRepo,
+} from "./evaluationsRepo.ts";
 import { createGamesRepo, type GamesRepo } from "./gamesRepo.ts";
-import { ChessTrainerDb, type GameRecord } from "./schema.ts";
+import {
+  ChessTrainerDb,
+  type AnalysisRecord,
+  type EvaluationRecord,
+  type GameRecord,
+} from "./schema.ts";
 import { createSettingsRepo, type SettingsRepo } from "./settingsRepo.ts";
 
 let dbCounter = 0;
 let db: ChessTrainerDb;
 let games: GamesRepo;
 let settings: SettingsRepo;
+let evaluations: EvaluationsRepo;
+let analyses: AnalysesRepo;
 
 beforeEach(() => {
   dbCounter += 1;
   db = new ChessTrainerDb(`test-${dbCounter}`);
   games = createGamesRepo(db);
   settings = createSettingsRepo(db);
+  evaluations = createEvaluationsRepo(db);
+  analyses = createAnalysesRepo(db);
 });
 
 afterEach(async () => {
@@ -121,5 +135,66 @@ describe("settingsRepo", () => {
       chesscom: "alice",
       lichess: "alice2",
     });
+  });
+});
+
+const FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const OTHER_FEN = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+
+function evaluation(fen: string, depth: number): EvaluationRecord {
+  return {
+    fen,
+    depth,
+    lines: [{ multipv: 1, depth, score: { kind: "cp", value: 20 }, pv: [] }],
+  };
+}
+
+describe("evaluationsRepo", () => {
+  it("finds nothing for an unknown position", async () => {
+    await evaluations.put(evaluation(OTHER_FEN, 18));
+    expect(await evaluations.findAtLeast(FEN, 18)).toBeUndefined();
+  });
+
+  it("finds an evaluation at the same depth", async () => {
+    await evaluations.put(evaluation(FEN, 18));
+    expect(await evaluations.findAtLeast(FEN, 18)).toEqual(evaluation(FEN, 18));
+  });
+
+  it("accepts a deeper evaluation and returns the deepest", async () => {
+    await evaluations.put(evaluation(FEN, 22));
+    await evaluations.put(evaluation(FEN, 20));
+    await evaluations.put(evaluation(FEN, 14));
+    expect((await evaluations.findAtLeast(FEN, 18))?.depth).toBe(22);
+  });
+
+  it("ignores a shallower evaluation", async () => {
+    await evaluations.put(evaluation(FEN, 14));
+    expect(await evaluations.findAtLeast(FEN, 18)).toBeUndefined();
+  });
+});
+
+describe("analysesRepo", () => {
+  const analysis = (depth: number, algoVersion: number): AnalysisRecord => ({
+    gameId: "pgn:a",
+    depth,
+    algoVersion,
+    moves: [],
+    players: {
+      white: {
+        accuracy: null,
+        counts: {} as AnalysisRecord["players"]["white"]["counts"],
+      },
+      black: {
+        accuracy: null,
+        counts: {} as AnalysisRecord["players"]["black"]["counts"],
+      },
+    },
+  });
+
+  it("gets an analysis by game, depth and algorithm version", async () => {
+    await analyses.put(analysis(18, 1));
+    expect(await analyses.get("pgn:a", 18, 1)).toEqual(analysis(18, 1));
+    expect(await analyses.get("pgn:a", 22, 1)).toBeUndefined();
+    expect(await analyses.get("pgn:a", 18, 2)).toBeUndefined();
   });
 });
