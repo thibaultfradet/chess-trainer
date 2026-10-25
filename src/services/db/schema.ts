@@ -41,7 +41,10 @@ export interface GameRecord {
   pgn: string;
 }
 
-/** Raw MultiPV lines of the engine for a position at a given depth. */
+/**
+ * Raw MultiPV lines of the engine for a position at a given depth. Stored
+ * with `fen` without its full move number (see `evaluationKeyFen`).
+ */
 export type EvaluationRecord = PositionEval;
 
 export interface AnalysisRecord extends GameClassification {

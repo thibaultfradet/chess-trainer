@@ -167,6 +167,28 @@ describe("evaluationsRepo", () => {
     expect((await evaluations.findAtLeast(FEN, 18))?.depth).toBe(22);
   });
 
+  it("stores the position without its full move number", async () => {
+    await evaluations.put(evaluation(FEN, 18));
+    expect((await db.evaluations.toArray())[0]?.fen).toBe(
+      "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0",
+    );
+  });
+
+  it("finds a position at another move number, with the fen asked for", async () => {
+    await evaluations.put(evaluation(FEN, 18));
+    const later = FEN.replace(/ 1$/, " 9");
+    expect(await evaluations.findAtLeast(later, 18)).toEqual(
+      evaluation(later, 18),
+    );
+  });
+
+  it("keeps positions with different half-move clocks apart", async () => {
+    await evaluations.put(evaluation(FEN, 18));
+    expect(
+      await evaluations.findAtLeast(FEN.replace(/ 0 1$/, " 4 1"), 18),
+    ).toBeUndefined();
+  });
+
   it("ignores a shallower evaluation", async () => {
     await evaluations.put(evaluation(FEN, 14));
     expect(await evaluations.findAtLeast(FEN, 18)).toBeUndefined();

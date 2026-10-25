@@ -78,7 +78,7 @@ docs/
 | Table | Clé | Index | Contenu |
 |---|---|---|---|
 | `games` | `id` (plateforme:idSource ou hash PGN) | platform, timeClass, result, playedAt, userColor | métadonnées + PGN |
-| `evaluations` | `[fen+depth]` | — | lignes MultiPV brutes du moteur |
+| `evaluations` | `[fen+depth]` (FEN sans le numéro de coup complet, 6ᵉ champ ; compteur des 50 coups conservé) | — | lignes MultiPV brutes du moteur |
 | `analyses` | `[gameId+depth+algoVersion]` | gameId | classification, précision, compteurs |
 | `coachTexts` | `[gameId+ply+model]` | — | explications générées |
 | `settings` | `key` | — | réglages utilisateur |

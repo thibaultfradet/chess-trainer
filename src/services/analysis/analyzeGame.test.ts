@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ALGO_VERSION } from "../../domain/classify.ts";
 import type { PositionEval } from "../../domain/types.ts";
 import { createAnalysesRepo } from "../db/analysesRepo.ts";
-import { createEvaluationsRepo } from "../db/evaluationsRepo.ts";
+import {
+  createEvaluationsRepo,
+  evaluationKeyFen,
+} from "../db/evaluationsRepo.ts";
 import { ChessTrainerDb } from "../db/schema.ts";
 import type { SearchOptions } from "../engine/EngineClient.ts";
 import {
@@ -150,10 +153,8 @@ describe("analyzeGame", () => {
   });
 
   it("uses the cached evaluations and searches only the others", async () => {
-    await db.evaluations.bulkPut([
-      evaluation(FENS[0]!, 18),
-      evaluation(FENS[3]!, 18),
-    ]);
+    await deps.evaluations.put(evaluation(FENS[0]!, 18));
+    await deps.evaluations.put(evaluation(FENS[3]!, 18));
     await analyzeGame(request(), deps);
     expect(engine.searched).toEqual(
       FENS.slice(0, -1).filter((_, i) => i !== 0 && i !== 3),
@@ -161,16 +162,25 @@ describe("analyzeGame", () => {
   });
 
   it("accepts a deeper cached evaluation, not a shallower one", async () => {
-    await db.evaluations.bulkPut([
-      evaluation(FENS[1]!, 22, 40),
-      evaluation(FENS[2]!, 14),
-    ]);
+    await deps.evaluations.put(evaluation(FENS[1]!, 22, 40));
+    await deps.evaluations.put(evaluation(FENS[2]!, 14));
     const analysis = await analyzeGame(request(), deps);
     expect(engine.searched).not.toContain(FENS[1]);
     expect(engine.searched).toContain(FENS[2]);
     // The deeper evaluation is the one classified: e4 gains 40 cp.
     expect(analysis.moves[0]?.winAfter).toBeGreaterThan(50);
     expect(await db.evaluations.count()).toBe(FENS.length);
+  });
+
+  it("shares the cache between move numbers, not half-move clocks", async () => {
+    const [board, turn, castling, ep] = FENS[2]!.split(" ");
+    const position = [board, turn, castling, ep].join(" ");
+    await deps.evaluations.put(evaluation(`${position} 0 7`, 18));
+    await deps.evaluations.put(evaluation(`${position} 12 2`, 18));
+    await analyzeGame(request(), deps);
+    // FENS[2] is the same position at move 2 with a half-move clock of 0.
+    expect(engine.searched).not.toContain(FENS[2]);
+    expect(engine.searched).toHaveLength(FENS.length - 2);
   });
 
   it("returns an existing analysis without evaluating anything", async () => {
@@ -212,7 +222,9 @@ describe("analyzeGame", () => {
     expect(engine.searched).toHaveLength(3);
     // The two completed searches stay cached, the stopped one is dropped.
     const cached = await db.evaluations.toArray();
-    expect(cached.map((e) => e.fen).sort()).toEqual([FENS[0], FENS[1]].sort());
+    expect(cached.map((e) => e.fen).sort()).toEqual(
+      [FENS[0]!, FENS[1]!].map(evaluationKeyFen).sort(),
+    );
     expect(cached.every((e) => e.depth === 18)).toBe(true);
     expect(await db.analyses.count()).toBe(0);
   });
