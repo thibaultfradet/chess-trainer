@@ -1,0 +1,31 @@
+.group {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.option {
+  min-width: 52px;
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.option + .option {
+  border-left: 1px solid var(--border);
+}
+
+.option:hover:not([aria-checked="true"]) {
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+.option[aria-checked="true"] {
+  background: var(--accent);
+  color: #ffffff;
+}
