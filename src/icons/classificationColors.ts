@@ -14,3 +14,18 @@ export const CLASSIFICATION_COLORS: Record<Classification, string> = {
   blunder: "#fa412d",
   miss: "#ff7769",
 };
+
+/** Display order of the classifications, docs/UI.md §2. */
+export const CLASSIFICATION_DISPLAY_ORDER: readonly Classification[] = [
+  "brilliant",
+  "excellent",
+  "best",
+  "veryGood",
+  "good",
+  "book",
+  "forced",
+  "inaccuracy",
+  "mistake",
+  "blunder",
+  "miss",
+];
