@@ -12,6 +12,8 @@ interface SegmentedControlProps<V extends string | number> {
   onChange: (value: V) => void;
   /** Id of the element labelling the group. */
   labelledBy: string;
+  /** Id of an element describing the group. */
+  describedBy?: string;
 }
 
 /**
@@ -23,6 +25,7 @@ export function SegmentedControl<V extends string | number>({
   value,
   onChange,
   labelledBy,
+  describedBy,
 }: SegmentedControlProps<V>) {
   const refs = useRef(new Map<V, HTMLButtonElement>());
 
@@ -49,6 +52,7 @@ export function SegmentedControl<V extends string | number>({
     <div
       role="radiogroup"
       aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
       className={styles.group}
       onKeyDown={handleKeyDown}
     >

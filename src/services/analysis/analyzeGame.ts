@@ -13,6 +13,9 @@ import type { EngineClient } from "../engine/EngineClient.ts";
 /** Default engine depth, docs/ANALYSIS.md §8 and decision A3. */
 export const DEFAULT_ANALYSIS_DEPTH = 18;
 
+/** Depth presets of the settings page, decision A3. */
+export const ANALYSIS_DEPTHS = [14, 18, 22] as const;
+
 /** Lines per position: the second one is needed by Excellent (§5). */
 export const ANALYSIS_MULTI_PV = 2;
 
