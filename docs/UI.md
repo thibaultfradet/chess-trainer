@@ -23,6 +23,7 @@ Cible : écran de bureau, largeur minimale **1024 px** (pas de version mobile).
 | `--arrow-best` | `#81b64c` (opacité 0.8) | flèche du meilleur coup |
 | `--arrow-hint` | `#ffaa00` (opacité 0.8) | flèche d'indice |
 | `--eval-white` | `#ffffff` / `--eval-black` `#403d39` | barre d'évaluation |
+| `--result-loss` | `#fa412d` | pastille de défaite (victoire : `--accent`, nulle : `--text-muted`) |
 | `--radius` | `6px` | arrondis |
 
 Police : pile système (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -143,3 +144,30 @@ Mes pseudos (Chess.com, Lichess), profondeur d'analyse (14 / 18 / 22), modèle O
 
 Reportés en **phase 4**. Des sons libres de droits candidats (CC0) seront soumis à
 l'écoute de l'utilisateur avant intégration. Aucun son avant cela.
+
+## Décisions (validées le 2026-10-24) : import PGN et page Parties
+
+- **D1.** Date d'une partie : `UTCDate` + `UTCTime` si `UTCDate` est complet, sinon
+  `Date` (minuit UTC) ; date partielle ou absente : inconnue (« — », en fin de liste).
+- **D2.** Rejetées en erreur : partie sans coup, variantes non standard, y compris
+  le Chess960 (« variante non prise en charge (Chess960) »).
+- **D3.** Résultat `*` importé ; `TimeControl` absent ou illisible : cadence « — ».
+- **D4.** PGN stocké : texte brut de la partie (commentaires et pendules conservés).
+- **D5.** L'enregistrement des pseudos recalcule la couleur des parties existantes.
+- **U1.** Aucun pseudo reconnu : colonne Adversaire « Blancs (Elo) – Noirs (Elo) »,
+  pastille neutre affichant le score (`1-0`, `0-1`, `½-½`).
+- **U2.** Pastille : point coloré avec infobulle (Victoire / Nulle / Défaite) ; pas
+  de pastille pour un résultat `*`.
+- **U3.** Tableau Date / Plateforme / Cadence / Adversaire / Résultat ; date
+  `15/03/2024` ; « Analyser » en bouton secondaire ; pas de suppression.
+  Liste vide : « Aucune partie importée. Cliquez sur « Importer » pour commencer. »
+- **U4.** Modale `<dialog>` native « Importer des parties », bouton « Fermer » ;
+  composants communs `Modal`, `Tabs`, `Button`.
+- **U5.** Onglet Fichier : `.pgn`, plusieurs fichiers, import au clic sur
+  « Importer », pas de glisser-déposer.
+- **U6.** Résumé dans la modale (qui reste ouverte), zéros omis sauf le premier
+  (« 0 partie importée, 3 doublons ignorés ») ; détail
+  « Partie 2 (Carla – alice) : coup 2… Qh5 illégal ».
+- **U7.** Liste rafraîchie par `useLiveQuery` (dexie-react-hooks).
+- **U8.** Réglages : section « Mes pseudos », champs « Pseudo Chess.com » et
+  « Pseudo Lichess », bouton « Enregistrer », confirmation « Pseudos enregistrés ».
