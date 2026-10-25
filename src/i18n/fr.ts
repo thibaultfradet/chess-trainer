@@ -104,7 +104,22 @@ export const fr = {
         illegalMove: (move: string) => `coup ${move} illégal`,
       },
     },
-    analysis: { title: "Analyse" },
+    analysis: {
+      title: "Analyse",
+      progress: (done: number, total: number) =>
+        `Analyse en cours… ${done} / ${total} positions`,
+      cancel: "Annuler",
+      cancelled: "Analyse annulée",
+      restart: "Relancer l'analyse",
+      notFound: "Partie introuvable.",
+      backToGames: "Retour aux parties",
+      failed: "L'analyse a échoué.",
+      retry: "Réessayer",
+      accuracy: (white: string, black: string) =>
+        `Précision : Blancs ${white} · Noirs ${black}`,
+      count: (label: string, white: number, black: number) =>
+        `${label} : ${white} · ${black}`,
+    },
     play: { title: "Jouer" },
     settings: {
       title: "Réglages",
@@ -114,6 +129,13 @@ export const fr = {
         lichess: "Pseudo Lichess",
         save: "Enregistrer",
         saved: "Pseudos enregistrés",
+      },
+      analysis: {
+        title: "Analyse",
+        depth: "Profondeur d'analyse",
+        depthHint:
+          "Plus la profondeur est élevée, plus l'analyse est fiable et longue.",
+        saved: "Profondeur enregistrée",
       },
     },
     debugEngine: {
