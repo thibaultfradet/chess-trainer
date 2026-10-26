@@ -1,6 +1,11 @@
 import { INITIAL_FEN } from "chessops/fen";
 import { describe, expect, it } from "vitest";
-import { isRetryAccepted, RETRY_MAX_LOSS, retryWinAfter } from "./retry.ts";
+import {
+  isRetryAccepted,
+  isSameMove,
+  RETRY_MAX_LOSS,
+  retryWinAfter,
+} from "./retry.ts";
 import type { EngineLine } from "./types.ts";
 import { winPercentFromCp } from "./winPercent.ts";
 
@@ -65,5 +70,30 @@ describe("retryWinAfter", () => {
 
   it("needs a best line when the game goes on", () => {
     expect(() => retryWinAfter(INITIAL_FEN, null, "white")).toThrow();
+  });
+});
+
+describe("isSameMove", () => {
+  /** White can castle short. */
+  const CASTLING = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1";
+
+  it("compares two moves of a position", () => {
+    expect(isSameMove(INITIAL_FEN, "e2e4", "e2e4")).toBe(true);
+    expect(isSameMove(INITIAL_FEN, "e2e4", "d2d4")).toBe(false);
+  });
+
+  it("accepts both castling notations", () => {
+    expect(isSameMove(CASTLING, "e1g1", "e1h1")).toBe(true);
+    expect(isSameMove(CASTLING, "e1c1", "e1g1")).toBe(false);
+  });
+
+  it("compares the promotion piece", () => {
+    const fen = "8/4P3/8/8/8/8/k7/4K3 w - - 0 1";
+    expect(isSameMove(fen, "e7e8q", "e7e8q")).toBe(true);
+    expect(isSameMove(fen, "e7e8q", "e7e8n")).toBe(false);
+  });
+
+  it("rejects an illegal move", () => {
+    expect(isSameMove(INITIAL_FEN, "e2e5", "e2e5")).toBe(false);
   });
 });
