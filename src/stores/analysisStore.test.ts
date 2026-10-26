@@ -1,9 +1,16 @@
 import "fake-indexeddb/auto";
+import { makeFen } from "chessops/fen";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ALGO_VERSION } from "../domain/classify.ts";
-import type { PositionEval } from "../domain/types.ts";
+import { parsePosition, playUci } from "../domain/position.ts";
+import { RETRY_UNDO_DELAY_MS } from "../domain/retry.ts";
+import type { PositionEval, Score } from "../domain/types.ts";
+import { gamePositions } from "../services/analysis/analyzeGame.ts";
 import { createAnalysesRepo } from "../services/db/analysesRepo.ts";
-import { createEvaluationsRepo } from "../services/db/evaluationsRepo.ts";
+import {
+  createEvaluationsRepo,
+  evaluationKeyFen,
+} from "../services/db/evaluationsRepo.ts";
 import { createGamesRepo } from "../services/db/gamesRepo.ts";
 import { ChessTrainerDb, type GameRecord } from "../services/db/schema.ts";
 import { createSettingsRepo } from "../services/db/settingsRepo.ts";
@@ -93,6 +100,36 @@ afterEach(async () => {
   store.getState().release();
   await db.delete();
 });
+
+function fenAfter(fen: string, uci: string): string {
+  const pos = parsePosition(fen);
+  playUci(pos, uci);
+  return makeFen(pos.toSetup());
+}
+
+/** Caches an evaluation of a position at depth 18. */
+async function cacheEval(fen: string, score: Score, pv: string[] = []) {
+  await createEvaluationsRepo(db).put({
+    fen,
+    depth: 18,
+    lines: [{ multipv: 1, depth: 18, score, pv }],
+  });
+}
+
+/** Loads and analyses the game, then goes to the position after `ply`. */
+async function analyseAt(ply: number): Promise<void> {
+  await store.getState().load(GAME.id);
+  await store.getState().start();
+  store.getState().goTo(ply);
+}
+
+/** FEN before 3… Nf6 (move index 5), the move retried by the tests. */
+function fenBeforeNf6(): string {
+  const game = store.getState().game!;
+  return gamePositions(game.initialFen, game.moves)[5]!;
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function waitFor(condition: () => boolean): Promise<void> {
   for (let i = 0; i < 100 && !condition(); i++) {
@@ -203,5 +240,179 @@ describe("analysisStore", () => {
     expect(store.getState().ply).toBe(0);
     store.getState().goTo(99);
     expect(store.getState().ply).toBe(7);
+  });
+
+  it("remembers the last game opened", async () => {
+    await store.getState().load("pgn:missing");
+    expect(await db.settings.get("lastOpenedGameId")).toBeUndefined();
+    await store.getState().load(GAME.id);
+    expect(await db.settings.get("lastOpenedGameId")).toEqual({
+      key: "lastOpenedGameId",
+      value: GAME.id,
+    });
+  });
+
+  it("resets the tab and the orientation with each game", async () => {
+    await store.getState().load(GAME.id);
+    expect(store.getState()).toMatchObject({ tab: "report", flipped: false });
+    store.getState().setTab("moves");
+    store.getState().flip();
+    expect(store.getState()).toMatchObject({ tab: "moves", flipped: true });
+    store.getState().flip();
+    expect(store.getState().flipped).toBe(false);
+    store.getState().flip();
+    await store.getState().load(GAME.id);
+    expect(store.getState()).toMatchObject({ tab: "report", flipped: false });
+  });
+
+  it("ends a preview on navigation or back to the game", async () => {
+    await analyseAt(3);
+    store.getState().previewLine(2);
+    expect(store.getState().preview).toEqual({ kind: "line", index: 2 });
+    store.getState().backToGame();
+    expect(store.getState().preview).toBeNull();
+    store.getState().previewBest();
+    expect(store.getState().preview).toEqual({ kind: "best" });
+    store.getState().goTo(3);
+    expect(store.getState()).toMatchObject({ ply: 3, preview: null });
+  });
+
+  it("has no preview on the initial position", async () => {
+    await analyseAt(0);
+    store.getState().previewBest();
+    store.getState().previewLine(0);
+    expect(store.getState().preview).toBeNull();
+  });
+});
+
+describe("analysisStore retry mode", () => {
+  it("needs an analysed move", async () => {
+    await store.getState().load(GAME.id);
+    store.getState().goTo(3);
+    store.getState().startRetry();
+    expect(store.getState().retry).toBeNull();
+
+    await store.getState().start();
+    store.getState().goTo(0);
+    store.getState().startRetry();
+    expect(store.getState().retry).toBeNull();
+  });
+
+  it("starts on the current move and ends the preview", async () => {
+    await analyseAt(6);
+    store.getState().previewBest();
+    store.getState().startRetry();
+    expect(store.getState()).toMatchObject({
+      ply: 6,
+      preview: null,
+      retry: {
+        moveIndex: 5,
+        status: "waiting",
+        attempt: null,
+        solution: false,
+      },
+    });
+  });
+
+  it("accepts the engine's best move without searching", async () => {
+    await analyseAt(6);
+    await cacheEval(fenBeforeNf6(), { kind: "cp", value: 0 }, ["g7g6"]);
+    const searches = engines[0]!.searched.length;
+    store.getState().startRetry();
+    await store.getState().playRetry("g7g6");
+    expect(store.getState().retry).toMatchObject({
+      status: "accepted",
+      attempt: "g7g6",
+    });
+    expect(engines[0]!.searched).toHaveLength(searches);
+  });
+
+  it("evaluates another move with the engine and caches it", async () => {
+    await analyseAt(6);
+    store.getState().startRetry();
+    const fen = fenAfter(fenBeforeNf6(), "d7d6");
+    await store.getState().playRetry("d7d6");
+    // Every position is even for the fake engine: no loss.
+    expect(store.getState().retry).toMatchObject({
+      status: "accepted",
+      attempt: "d7d6",
+    });
+    expect(engines[0]!.searched.at(-1)).toEqual({
+      fen,
+      options: { depth: 18, multiPv: 2 },
+    });
+    expect(await db.evaluations.get([evaluationKeyFen(fen), 18])).toBeDefined();
+  });
+
+  it("starts an engine for an analysis read from the database", async () => {
+    await analyseAt(6);
+    store.getState().release();
+    await store.getState().load(GAME.id);
+    store.getState().goTo(6);
+    store.getState().startRetry();
+    await store.getState().playRetry("d7d6");
+    expect(engines).toHaveLength(2);
+    expect(store.getState().retry?.status).toBe("accepted");
+  });
+
+  it("takes back a rejected move after a delay", async () => {
+    await analyseAt(6);
+    // After 3… g6, White is winning: Black loses far more than 2%.
+    await cacheEval(fenAfter(fenBeforeNf6(), "g7g6"), {
+      kind: "cp",
+      value: 500,
+    });
+    store.getState().startRetry();
+    await store.getState().playRetry("g7g6");
+    expect(store.getState().retry).toMatchObject({
+      status: "rejected",
+      attempt: "g7g6",
+    });
+    // No new attempt while the move is on the board.
+    await store.getState().playRetry("d7d6");
+    expect(store.getState().retry?.attempt).toBe("g7g6");
+
+    await sleep(RETRY_UNDO_DELAY_MS + 50);
+    expect(store.getState().retry).toMatchObject({
+      status: "rejected",
+      attempt: null,
+    });
+  });
+
+  it("drops a running evaluation on navigation", async () => {
+    await analyseAt(6);
+    engines[0]!.hold = true;
+    store.getState().startRetry();
+    const fen = fenAfter(fenBeforeNf6(), "d7d6");
+    const promise = store.getState().playRetry("d7d6");
+    await waitFor(() => engines[0]!.searched.at(-1)?.fen === fen);
+    expect(store.getState().retry?.status).toBe("evaluating");
+
+    store.getState().goTo(2);
+    await promise;
+    expect(store.getState()).toMatchObject({ ply: 2, retry: null });
+    // The stopped search is not cached.
+    expect(await db.evaluations.get([evaluationKeyFen(fen), 18])).toBe(
+      undefined,
+    );
+  });
+
+  it("shows the solution in the position before the move", async () => {
+    await analyseAt(6);
+    store.getState().startRetry();
+    await store.getState().playRetry("d7d6");
+    store.getState().showSolution();
+    expect(store.getState().retry).toMatchObject({
+      status: "waiting",
+      attempt: null,
+      solution: true,
+    });
+  });
+
+  it("goes back to the retried move on quit", async () => {
+    await analyseAt(6);
+    store.getState().startRetry();
+    store.getState().quitRetry();
+    expect(store.getState()).toMatchObject({ ply: 6, retry: null });
   });
 });

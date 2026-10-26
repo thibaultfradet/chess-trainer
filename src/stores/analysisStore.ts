@@ -1,11 +1,22 @@
-// State of the analysis page: current game, its analysis, current move and
-// progress. The store owns the engine of the page: one instance, created
-// on the first analysis and reused until `release()`.
+// State of the analysis page: current game, its analysis, current move,
+// progress and review state (tab, orientation, previews, retry mode). The
+// store owns the engine of the page: one instance, created on the first
+// search and reused until `release()`.
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import { ALGO_VERSION } from "../domain/classify.ts";
+import { makeFen } from "chessops/fen";
+import { ALGO_VERSION, type ClassifiedMove } from "../domain/classify.ts";
+import { parsePosition, playUci } from "../domain/position.ts";
+import {
+  isRetryAccepted,
+  isSameMove,
+  RETRY_UNDO_DELAY_MS,
+  retryWinAfter,
+} from "../domain/retry.ts";
+import type { EngineLine } from "../domain/types.ts";
 import {
   AnalysisCancelledError,
+  ANALYSIS_MULTI_PV,
   analyzeGame,
   DEFAULT_ANALYSIS_DEPTH,
   type AnalysisEngine,
@@ -45,6 +56,35 @@ export interface LoadedGame extends Mainline {
   record: GameRecord;
 }
 
+export type ReviewTab = "report" | "moves";
+
+/**
+ * Position shown instead of the current move: a position of the principal
+ * variation of the current move (after its move `index`), or the position
+ * before the current move with the best move arrow.
+ */
+export type Preview = { kind: "line"; index: number } | { kind: "best" };
+
+export type RetryStatus =
+  /** The player is to move. */
+  | "waiting"
+  /** The attempted move is being evaluated. */
+  | "evaluating"
+  | "accepted"
+  /** Rejected: the attempt is taken back after `RETRY_UNDO_DELAY_MS`. */
+  | "rejected";
+
+/** Retry mode, docs/UI.md §4 and decision R16. */
+export interface RetryState {
+  /** Index of the retried move; the current position stays after it. */
+  moveIndex: number;
+  status: RetryStatus;
+  /** Attempted move (UCI) shown on the board, null when the player is to move. */
+  attempt: string | null;
+  /** The best move arrow is shown ("Voir la solution"). */
+  solution: boolean;
+}
+
 /** Engine owned by the store, released with the page. */
 export type OwnedEngine = AnalysisEngine & { dispose(): void };
 
@@ -60,21 +100,43 @@ export interface AnalysisState {
   progress: GameAnalysisProgress | null;
   /** Message of the last failure, when `status` is "error". */
   error: string | null;
+  /** Tab of the report panel. */
+  tab: ReviewTab;
+  /** The board is turned away from the user's color. */
+  flipped: boolean;
+  preview: Preview | null;
+  retry: RetryState | null;
   /** Loads a game and its analysis at the current depth, if stored. */
   load(gameId: string): Promise<void>;
   /** Analyses the loaded game; does nothing if it is analysed or running. */
   start(): Promise<void>;
   /** Cancels the running analysis. */
   cancel(): void;
-  /** Moves to a position, clamped to the game. */
+  /** Moves to a position, clamped to the game; ends previews and retries. */
   goTo(ply: number): void;
+  setTab(tab: ReviewTab): void;
+  flip(): void;
+  /** Shows the position after move `index` of the current variation. */
+  previewLine(index: number): void;
+  /** Shows the position before the current move with the best move arrow. */
+  previewBest(): void;
+  /** Ends the preview: back to the current move. */
+  backToGame(): void;
+  /** Starts the retry mode on the current move. */
+  startRetry(): void;
+  /** Plays an attempt (UCI) in the retry mode and evaluates it. */
+  playRetry(uci: string): Promise<void>;
+  /** Shows the best move arrow in the position before the retried move. */
+  showSolution(): void;
+  /** Leaves the retry mode, back to the retried move. */
+  quitRetry(): void;
   /** Cancels everything, frees the engine and resets the state. */
   release(): void;
 }
 
 export interface AnalysisStoreDeps extends Omit<AnalyzeGameDeps, "engine"> {
   games: Pick<GamesRepo, "get">;
-  settings: Pick<SettingsRepo, "get">;
+  settings: Pick<SettingsRepo, "get" | "set">;
   createEngine(): OwnedEngine;
 }
 
@@ -88,6 +150,10 @@ type Data = Pick<
   | "status"
   | "progress"
   | "error"
+  | "tab"
+  | "flipped"
+  | "preview"
+  | "retry"
 >;
 
 const INITIAL_DATA: Data = {
@@ -99,6 +165,10 @@ const INITIAL_DATA: Data = {
   status: "idle",
   progress: null,
   error: null,
+  tab: "report",
+  flipped: false,
+  preview: null,
+  retry: null,
 };
 
 function isCancellation(error: unknown): boolean {
@@ -119,6 +189,11 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
   let running: AbortController | null = null;
   /** Incremented by every load and release: older loads are dropped. */
   let loadToken = 0;
+  /** Incremented whenever an attempt is dropped: older results are ignored. */
+  let retryToken = 0;
+  /** An attempt is being searched by the engine. */
+  let retrySearching = false;
+  let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
   const abortRunning = () => {
     running?.abort();
@@ -130,11 +205,66 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
     engine = null;
   };
 
+  /** Drops the attempt in progress: its search is stopped, its undo cancelled. */
+  const dropAttempt = () => {
+    retryToken++;
+    if (undoTimer !== null) {
+      clearTimeout(undoTimer);
+      undoTimer = null;
+    }
+    if (retrySearching) {
+      retrySearching = false;
+      // The stopped search resolves early; its result is ignored, not cached.
+      void engine?.stop();
+    }
+  };
+
+  /** Mover's win% after an attempt: cache, rules, or the engine. */
+  const attemptWinAfter = async (
+    move: ClassifiedMove,
+    uci: string,
+    depth: number,
+    token: number,
+  ): Promise<number> => {
+    const after = parsePosition(move.fenBefore);
+    playUci(after, uci);
+    const fenAfter = makeFen(after.toSetup());
+    let bestLine: EngineLine | undefined;
+    if (!after.isCheckmate() && !after.isStalemate()) {
+      const cached = await deps.evaluations.findAtLeast(fenAfter, depth);
+      if (token !== retryToken) {
+        throw new AnalysisCancelledError();
+      }
+      if (cached) {
+        bestLine = cached.lines[0];
+      } else {
+        engine ??= deps.createEngine();
+        retrySearching = true;
+        // MultiPV 2, as in the game analysis: the result is cached with
+        // the other evaluations.
+        const result = await engine
+          .analyse(fenAfter, { depth, multiPv: ANALYSIS_MULTI_PV })
+          .finally(() => {
+            if (token === retryToken) {
+              retrySearching = false;
+            }
+          });
+        if (token !== retryToken) {
+          throw new AnalysisCancelledError();
+        }
+        await deps.evaluations.put(result);
+        bestLine = result.lines[0];
+      }
+    }
+    return retryWinAfter(fenAfter, bestLine, move.color);
+  };
+
   return createStore<AnalysisState>()((set, get) => ({
     ...INITIAL_DATA,
 
     async load(gameId) {
       abortRunning();
+      dropAttempt();
       const token = ++loadToken;
       set({ ...INITIAL_DATA, gameId, status: "loading" });
       try {
@@ -147,6 +277,7 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
           return;
         }
         const game: LoadedGame = { record, ...readMainline(record.pgn) };
+        await deps.settings.set("lastOpenedGameId", gameId);
         const depth =
           (await deps.settings.get("analysisDepth")) ?? DEFAULT_ANALYSIS_DEPTH;
         const analysis = await deps.analyses.get(gameId, depth, ALGO_VERSION);
@@ -234,11 +365,123 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
       if (!game) {
         return;
       }
-      set({ ply: Math.min(Math.max(0, Math.round(ply)), game.moves.length) });
+      dropAttempt();
+      set({
+        ply: Math.min(Math.max(0, Math.round(ply)), game.moves.length),
+        preview: null,
+        retry: null,
+      });
+    },
+
+    setTab(tab) {
+      set({ tab });
+    },
+
+    flip() {
+      set((state) => ({ flipped: !state.flipped }));
+    },
+
+    previewLine(index) {
+      if (get().ply > 0 && get().retry === null) {
+        set({ preview: { kind: "line", index } });
+      }
+    },
+
+    previewBest() {
+      if (get().ply > 0 && get().retry === null) {
+        set({ preview: { kind: "best" } });
+      }
+    },
+
+    backToGame() {
+      set({ preview: null });
+    },
+
+    startRetry() {
+      const { analysis, ply } = get();
+      if (!analysis?.moves[ply - 1]) {
+        return;
+      }
+      dropAttempt();
+      set({
+        preview: null,
+        retry: {
+          moveIndex: ply - 1,
+          status: "waiting",
+          attempt: null,
+          solution: false,
+        },
+      });
+    },
+
+    async playRetry(uci) {
+      const { retry, analysis, depth } = get();
+      const move = retry && analysis?.moves[retry.moveIndex];
+      if (!retry || !move || retry.attempt !== null || depth === null) {
+        return;
+      }
+      const token = ++retryToken;
+      const update = (changes: Partial<RetryState>) => {
+        const current = get().retry;
+        if (token === retryToken && current) {
+          set({ retry: { ...current, ...changes } });
+        }
+      };
+      update({ attempt: uci, status: "evaluating" });
+      try {
+        const before = await deps.evaluations.findAtLeast(
+          move.fenBefore,
+          depth,
+        );
+        const bestUci = before?.lines[0]?.pv[0];
+        // The engine's best move is accepted as is (decision R16).
+        const accepted =
+          (bestUci !== undefined && isSameMove(move.fenBefore, uci, bestUci)) ||
+          isRetryAccepted(
+            move.winBefore,
+            await attemptWinAfter(move, uci, depth, token),
+          );
+        if (accepted) {
+          update({ status: "accepted" });
+          return;
+        }
+        update({ status: "rejected" });
+        if (token === retryToken) {
+          undoTimer = setTimeout(() => {
+            undoTimer = null;
+            update({ attempt: null });
+          }, RETRY_UNDO_DELAY_MS);
+        }
+      } catch (error) {
+        if (token !== retryToken || isCancellation(error)) {
+          return;
+        }
+        // The engine state is unknown after a failure: the attempt is taken
+        // back and the next one starts a new engine.
+        disposeEngine();
+        update({ attempt: null, status: "waiting" });
+      }
+    },
+
+    showSolution() {
+      const { retry } = get();
+      if (!retry) {
+        return;
+      }
+      dropAttempt();
+      set({
+        retry: { ...retry, attempt: null, status: "waiting", solution: true },
+      });
+    },
+
+    quitRetry() {
+      dropAttempt();
+      set({ retry: null });
     },
 
     release() {
       loadToken++;
+      dropAttempt();
       abortRunning();
       disposeEngine();
       set(INITIAL_DATA);

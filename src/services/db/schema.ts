@@ -64,6 +64,8 @@ export interface SettingsMap {
   usernames: Usernames;
   /** Engine depth of the game analysis (docs/ANALYSIS.md §8). */
   analysisDepth: number;
+  /** Last game opened on the analysis page (docs/UI.md decision R1). */
+  lastOpenedGameId: string;
 }
 
 export interface Usernames {
