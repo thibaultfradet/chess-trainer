@@ -15,6 +15,9 @@ interface TabsProps<K extends string> {
   onChange: (key: K) => void;
   /** Content of the active tab. */
   children: ReactNode;
+  /** Classes of the root and of the tab panel, for the parent's layout. */
+  className?: string;
+  panelClassName?: string;
 }
 
 /** Accessible tabs (WAI-ARIA tab pattern, arrow keys between tabs). */
@@ -23,6 +26,8 @@ export function Tabs<K extends string>({
   active,
   onChange,
   children,
+  className,
+  panelClassName,
 }: TabsProps<K>) {
   const baseId = useId();
   const tabRefs = useRef(new Map<K, HTMLButtonElement>());
@@ -43,7 +48,7 @@ export function Tabs<K extends string>({
   };
 
   return (
-    <div>
+    <div className={className}>
       <div className={styles.list} role="tablist" onKeyDown={handleKeyDown}>
         {items.map((item) => {
           const selected = item.key === active;
@@ -77,7 +82,7 @@ export function Tabs<K extends string>({
         id={`${baseId}-panel`}
         role="tabpanel"
         aria-labelledby={`${baseId}-tab-${active}`}
-        className={styles.panel}
+        className={[styles.panel, panelClassName].filter(Boolean).join(" ")}
       >
         {children}
       </div>
