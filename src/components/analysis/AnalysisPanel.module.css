@@ -1,0 +1,24 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.text {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  overflow: hidden;
+  height: 6px;
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+}
+
+.fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 200ms ease;
+}
