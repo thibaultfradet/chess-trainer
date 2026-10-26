@@ -1,0 +1,40 @@
+.graph {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.svg {
+  display: block;
+  cursor: pointer;
+}
+
+.background {
+  fill: var(--eval-black);
+}
+
+.area {
+  fill: var(--eval-white);
+}
+
+.midline {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.current {
+  stroke: var(--accent);
+}
+
+.tooltip {
+  position: absolute;
+  top: 6px;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
