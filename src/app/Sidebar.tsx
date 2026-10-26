@@ -1,6 +1,8 @@
+import { useLiveQuery } from "dexie-react-hooks";
 import { NavLink, useMatch } from "react-router";
 import { NavIcon, type NavIconName } from "../components/common/NavIcon.tsx";
 import { fr } from "../i18n/fr.ts";
+import { settingsRepo } from "../services/db/settingsRepo.ts";
 import styles from "./Sidebar.module.css";
 import { useOllamaStatus } from "./useOllamaStatus.ts";
 
@@ -12,28 +14,36 @@ interface NavItem {
   label: string;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  {
-    to: "/parties",
-    match: "/parties",
-    icon: "games",
-    label: fr.pages.games.title,
-  },
-  // Temporary target until games can be opened from the games list.
-  {
-    to: "/analyse/demo",
-    match: "/analyse/*",
-    icon: "analysis",
-    label: fr.pages.analysis.title,
-  },
-  { to: "/jouer", match: "/jouer", icon: "play", label: fr.pages.play.title },
-  {
-    to: "/reglages",
-    match: "/reglages",
-    icon: "settings",
-    label: fr.pages.settings.title,
-  },
-];
+/**
+ * Navigation links. "Analyse" opens the last game opened on the analysis
+ * page, or the games list before any (docs/UI.md decision R1).
+ */
+function navItems(lastGameId: string | undefined): NavItem[] {
+  return [
+    {
+      to: "/parties",
+      match: "/parties",
+      icon: "games",
+      label: fr.pages.games.title,
+    },
+    {
+      to:
+        lastGameId === undefined
+          ? "/parties"
+          : `/analyse/${encodeURIComponent(lastGameId)}`,
+      match: "/analyse/*",
+      icon: "analysis",
+      label: fr.pages.analysis.title,
+    },
+    { to: "/jouer", match: "/jouer", icon: "play", label: fr.pages.play.title },
+    {
+      to: "/reglages",
+      match: "/reglages",
+      icon: "settings",
+      label: fr.pages.settings.title,
+    },
+  ];
+}
 
 function SidebarLink({ item }: { item: NavItem }) {
   const active = useMatch(item.match) !== null;
@@ -51,12 +61,13 @@ function SidebarLink({ item }: { item: NavItem }) {
 
 export function Sidebar() {
   const ollamaAvailable = useOllamaStatus();
+  const lastGameId = useLiveQuery(() => settingsRepo.get("lastOpenedGameId"));
   return (
     <aside className={styles.sidebar}>
       <div className={styles.name}>{fr.app.name}</div>
       <nav className={styles.nav} aria-label={fr.app.navigation}>
-        {NAV_ITEMS.map((item) => (
-          <SidebarLink key={item.to} item={item} />
+        {navItems(lastGameId).map((item) => (
+          <SidebarLink key={item.match} item={item} />
         ))}
       </nav>
       <div className={styles.status} role="status">
