@@ -3,11 +3,15 @@ import { describe, expect, it } from "vitest";
 import type { ClassifiedMove } from "../../domain/classify.ts";
 import { CLASSIFICATIONS, type Classification } from "../../domain/types.ts";
 import {
+  areaPath,
   GRAPH_DOT_CLASSIFICATIONS,
+  GRAPH_HEIGHT,
   graphDots,
+  graphPoints,
   plyAtX,
   plyX,
   whiteWinPercents,
+  winY,
 } from "./evalGraph.ts";
 
 function move(
@@ -48,24 +52,72 @@ describe("whiteWinPercents", () => {
   });
 });
 
+describe("winY", () => {
+  it("puts White's win at the top and Black's at the bottom", () => {
+    expect(GRAPH_HEIGHT).toBe(120);
+    expect(winY(100, 120)).toBe(0);
+    expect(winY(50, 120)).toBe(60);
+    expect(winY(0, 120)).toBe(120);
+    expect(winY(75, 120)).toBe(30);
+  });
+});
+
+describe("graphPoints", () => {
+  it("places one point per position", () => {
+    expect(graphPoints([50, 75, 0], 200, 120)).toEqual([
+      { x: 0, y: 60 },
+      { x: 100, y: 30 },
+      { x: 200, y: 120 },
+    ]);
+  });
+});
+
+describe("areaPath", () => {
+  it("closes the curve along the bottom edge", () => {
+    const points = graphPoints([50, 75, 0], 200, 120);
+    expect(areaPath(points, 120)).toBe(
+      "M0,120 L0,60 L100,30 L200,120 L200,120 Z",
+    );
+  });
+
+  it("rounds the coordinates to the hundredth", () => {
+    const points = graphPoints([50, 62.3456, 40], 100, 120);
+    expect(areaPath(points, 120)).toBe(
+      "M0,120 L0,60 L50,45.19 L100,72 L100,120 Z",
+    );
+  });
+
+  it("is empty without points", () => {
+    expect(areaPath([], 120)).toBe("");
+  });
+});
+
 describe("graphDots", () => {
   it("marks Brilliant, Excellent, Mistake, Blunder and Miss only", () => {
     expect([...GRAPH_DOT_CLASSIFICATIONS].sort()).toEqual(
       ["blunder", "brilliant", "excellent", "miss", "mistake"].sort(),
     );
     const moves = CLASSIFICATIONS.map((c, i) => move(i, c, 50, 50));
-    expect(graphDots(moves)).toEqual([
-      { ply: 3, classification: "brilliant" },
-      { ply: 4, classification: "excellent" },
-      { ply: 6, classification: "miss" },
-      { ply: 10, classification: "mistake" },
-      { ply: 11, classification: "blunder" },
+    expect(
+      graphDots(moves, 110, 120).map(({ ply, classification }) => [
+        ply,
+        classification,
+      ]),
+    ).toEqual([
+      [3, "brilliant"],
+      [4, "excellent"],
+      [6, "miss"],
+      [10, "mistake"],
+      [11, "blunder"],
     ]);
   });
 
-  it("places a dot at the position after its move", () => {
+  it("places a dot on the curve, at the position after its move", () => {
+    // White's win%: 50, 50, then 65 after Black's mistake.
     const moves = [move(0, "best", 50, 50), move(1, "mistake", 50, 35)];
-    expect(graphDots(moves)).toEqual([{ ply: 2, classification: "mistake" }]);
+    expect(graphDots(moves, 200, 120)).toEqual([
+      { ply: 2, classification: "mistake", x: 200, y: 42 },
+    ]);
   });
 });
 
