@@ -20,6 +20,20 @@ export const fr = {
     },
     cancelPromotion: "Annuler la promotion",
     evaluation: "Évaluation",
+    /** Label of the evaluation bar on a finished game. */
+    outcomes: {
+      white: "1-0",
+      black: "0-1",
+      draw: "½-½",
+    },
+  },
+  /** French algebraic notation: piece letter by English SAN letter. */
+  notation: {
+    K: "R",
+    Q: "D",
+    R: "T",
+    B: "F",
+    N: "C",
   },
   coachStatus: {
     online: "Coach disponible",
@@ -119,6 +133,59 @@ export const fr = {
         `Précision : Blancs ${white} · Noirs ${black}`,
       count: (label: string, white: number, black: number) =>
         `${label} : ${white} · ${black}`,
+      tabs: {
+        report: "Rapport",
+        moves: "Coups",
+      },
+      report: {
+        opening: "Ouverture",
+        accuracy: "Précision",
+        colors: {
+          white: "Blancs",
+          black: "Noirs",
+        },
+        graph: "Graphique d'évaluation",
+        review: "Revoir les coups",
+      },
+      card: {
+        start: "Position de départ",
+        phrases: {
+          brilliant: (san: string) => `${san} est un coup brillant`,
+          excellent: (san: string) => `${san} est excellent`,
+          best: (san: string) => `${san} est le meilleur coup`,
+          veryGood: (san: string) => `${san} est un très bon coup`,
+          good: (san: string) => `${san} est un bon coup`,
+          forced: (san: string) => `${san} est un coup forcé`,
+          inaccuracy: (san: string) => `${san} est une imprécision`,
+          mistake: (san: string) => `${san} est une erreur`,
+          blunder: (san: string) => `${san} est une gaffe`,
+          miss: (san: string) => `${san} est une occasion manquée`,
+        },
+        book: (san: string, opening: string | null) =>
+          opening === null
+            ? `${san} est un coup de théorie`
+            : `${san} est un coup de théorie (${opening})`,
+        bestWas: (san: string) => `Le meilleur coup était ${san}.`,
+        line: "Variante :",
+        showBest: "Voir le meilleur coup",
+        backToGame: "Retour à la partie",
+      },
+      retryMode: {
+        prompt: (color: "white" | "black") =>
+          `Trouve un meilleur coup pour les ${color === "white" ? "Blancs" : "Noirs"}`,
+        evaluating: "Évaluation du coup…",
+        accepted: "Bien joué !",
+        rejected: "Ce n'est pas le meilleur coup, réessaie",
+        showSolution: "Voir la solution",
+        quit: "Quitter",
+      },
+      navigation: {
+        first: "Début",
+        previous: "Coup précédent",
+        next: "Coup suivant",
+        last: "Fin",
+        flip: "Retourner l'échiquier",
+      },
     },
     play: { title: "Jouer" },
     settings: {
