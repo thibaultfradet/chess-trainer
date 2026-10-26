@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { whiteWinPercent } from "../../domain/winPercent.ts";
 import {
   evalAdvantage,
+  evalBarDisplay,
   evalBarWhiteShare,
   formatEvalLabel,
+  positionOutcome,
 } from "./evalBar.ts";
 
 describe("evalBarWhiteShare", () => {
@@ -67,5 +69,68 @@ describe("formatEvalLabel", () => {
   it("writes mates as M and the number of moves", () => {
     expect(formatEvalLabel({ kind: "mate", value: 4 })).toBe("M4");
     expect(formatEvalLabel({ kind: "mate", value: -2 })).toBe("M2");
+  });
+});
+
+describe("positionOutcome", () => {
+  it("gives the winner of a checkmate", () => {
+    // 1. f3 e5 2. g4 Qh4#
+    expect(
+      positionOutcome(
+        "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
+      ),
+    ).toBe("black");
+    // Scholar's mate.
+    expect(
+      positionOutcome(
+        "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
+      ),
+    ).toBe("white");
+  });
+
+  it("gives a draw on a stalemate", () => {
+    expect(positionOutcome("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1")).toBe("draw");
+  });
+
+  it("is null while the game goes on", () => {
+    expect(
+      positionOutcome(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("evalBarDisplay", () => {
+  const score = { kind: "cp", value: 130 } as const;
+
+  it("shows the score while the game goes on", () => {
+    expect(evalBarDisplay(score)).toEqual({
+      whiteShare: evalBarWhiteShare(score),
+      label: "+1.3",
+      advantage: "white",
+    });
+    expect(evalBarDisplay(score, null).label).toBe("+1.3");
+  });
+
+  it("fills the bar for the winner of a finished game", () => {
+    expect(evalBarDisplay(score, "white")).toEqual({
+      whiteShare: 1,
+      label: "1-0",
+      advantage: "white",
+    });
+    expect(evalBarDisplay(score, "black")).toEqual({
+      whiteShare: 0,
+      label: "0-1",
+      advantage: "black",
+    });
+  });
+
+  it("fills half of the bar on a stalemate", () => {
+    expect(evalBarDisplay(score, "draw")).toEqual({
+      whiteShare: 0.5,
+      label: "½-½",
+      advantage: "white",
+    });
   });
 });
