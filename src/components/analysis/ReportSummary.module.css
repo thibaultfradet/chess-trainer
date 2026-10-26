@@ -1,0 +1,110 @@
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.caption {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.opening {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.openingName {
+  font-weight: 600;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.tileColumn {
+  width: 100px;
+}
+
+.title {
+  padding-bottom: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.tileCell {
+  padding: 0 0 8px 8px;
+  font-weight: normal;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: var(--radius);
+}
+
+.white {
+  background: var(--eval-white);
+  color: var(--bg);
+}
+
+.black {
+  background: var(--eval-black);
+  color: var(--text);
+}
+
+.side {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.player {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+.accuracy {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.category {
+  padding: 5px 0;
+  font-weight: normal;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.categoryLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.count,
+.zero {
+  padding: 5px 0 5px 8px;
+  text-align: center;
+}
+
+.count {
+  font-weight: 700;
+}
+
+.zero {
+  color: var(--text-muted);
+}
