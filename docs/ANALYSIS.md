@@ -143,3 +143,16 @@ Un coup qui serait une Erreur ou une Gaffe devient « Occasion manquée » si :
   impliqué par §5.2 : un écart ≥ 20 donne déjà `win%(PV2) ≤ 80`.
 - **A11.** §6.1 lu à la lettre : seul un coup adverse classé Erreur ou Gaffe
   déclenche l'Occasion manquée ; une Occasion manquée adverse ne compte pas.
+
+## Décisions (validées le 2026-10-24) : pipeline d'analyse (ticket 2.2)
+
+- **B1.** Cache des évaluations : si une position est en cache à plusieurs
+  profondeurs au moins égales à celle demandée, la plus profonde est utilisée.
+- **B2.** Les positions de mat et de pat ne sont pas envoyées au moteur : la
+  classification les résout par les règles.
+- **B3.** Une recherche interrompue par « Annuler » n'est pas mise en cache.
+- **B4.** Clé du cache des évaluations : FEN sans le numéro de coup complet
+  (6ᵉ champ), compteur des 50 coups conservé.
+- **B5.** Une analyse faite à une autre profondeur n'est pas affichée : la partie
+  est réanalysée à la profondeur des réglages, en réutilisant les évaluations au
+  moins aussi profondes.

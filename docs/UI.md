@@ -171,3 +171,26 @@ l'écoute de l'utilisateur avant intégration. Aucun son avant cela.
 - **U7.** Liste rafraîchie par `useLiveQuery` (dexie-react-hooks).
 - **U8.** Réglages : section « Mes pseudos », champs « Pseudo Chess.com » et
   « Pseudo Lichess », bouton « Enregistrer », confirmation « Pseudos enregistrés ».
+
+## Décisions (validées le 2026-10-24) : pipeline d'analyse (ticket 2.2)
+
+- **P1.** Page Analyse : l'échiquier affiche la partie réelle (noms, Elo, position
+  au coup courant), depuis la position initiale. La barre d'évaluation montre
+  l'évaluation en cache de la position courante, et reste masquée tant qu'aucune
+  n'est connue.
+- **P2.** Après « Annuler » : « Analyse annulée » et bouton principal « Relancer
+  l'analyse ».
+- **P3.** Erreurs : « Partie introuvable. » avec « Retour aux parties » ;
+  « L'analyse a échoué. » avec « Réessayer ».
+- **P4.** Résumé temporaire, jusqu'au rapport (ticket 2.3) :
+  « Précision : Blancs 87,4 · Noirs 72,1 », puis une ligne par catégorie dans
+  l'ordre du §2 (« Gaffe : 1 · 2 »). Les catégories à zéro des deux côtés sont
+  masquées, « — » sans précision.
+- **P5.** Progression : texte « Analyse en cours… 23 / 81 positions », barre de
+  6 px (`--accent` sur `--bg-elevated`, coins arrondis), bouton secondaire
+  « Annuler ».
+- **P6.** Réglages : section « Analyse » sous « Mes pseudos », libellé
+  « Profondeur d'analyse », boutons segmentés « 14 », « 18 », « 22 » (18 par
+  défaut), sous-texte « Plus la profondeur est élevée, plus l'analyse est fiable
+  et longue. » Enregistrement immédiat au clic, confirmation « Profondeur
+  enregistrée ».
