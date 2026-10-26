@@ -1,99 +1,119 @@
-import { opposite, type Color, type SquareName } from "chessops";
-import { INITIAL_FEN, makeFen } from "chessops/fen";
-import { useState } from "react";
-import {
-  Board,
-  type BoardBadge,
-  type BoardShape,
-} from "../components/board/Board.tsx";
+import type { Color, SquareName } from "chessops";
+import { opposite } from "chessops";
+import { useLiveQuery } from "dexie-react-hooks";
+import { useEffect, useMemo } from "react";
+import { useParams } from "react-router";
+import { AnalysisPanel } from "../components/analysis/AnalysisPanel.tsx";
+import { Board } from "../components/board/Board.tsx";
 import { BoardArea } from "../components/board/BoardArea.tsx";
 import { EvalBar } from "../components/board/EvalBar.tsx";
 import { PlayerStrip } from "../components/board/PlayerStrip.tsx";
-import { parsePosition, playUci } from "../domain/position.ts";
+import { parsePosition } from "../domain/position.ts";
 import type { Score } from "../domain/types.ts";
+import { gamePositions } from "../services/analysis/analyzeGame.ts";
+import { evaluationsRepo } from "../services/db/evaluationsRepo.ts";
+import { analysisStore, useAnalysisStore } from "../stores/analysisStore.ts";
 import styles from "./AnalysisPage.module.css";
 
-// Demo game hard-coded until the analysis report lands (ticket 2.3):
-// 1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6?? (3...g6 was best), White mates in one.
-const DEMO_MOVES = ["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6"];
-const DEMO_PLAYERS = {
-  white: { name: "Alice", elo: 1520 },
-  black: { name: "Bruno", elo: 1480 },
-};
-const DEMO_SCORE: Score = { kind: "mate", value: 1 };
-const DEMO_SHAPES: readonly BoardShape[] = [
-  { kind: "arrow", from: "g7", to: "g6", brush: "best" },
-];
-const DEMO_BADGES: readonly BoardBadge[] = [
-  { square: "f6", classification: "blunder" },
-];
-const NO_SHAPES: readonly BoardShape[] = [];
-const NO_BADGES: readonly BoardBadge[] = [];
-
-interface DemoState {
-  fen: string;
-  lastMove: readonly [SquareName, SquareName];
-  check: boolean;
-  annotated: boolean;
-}
+/** Placeholder of the hidden evaluation bar, while no score is known. */
+const EVEN_SCORE: Score = { kind: "cp", value: 0 };
 
 function squaresOf(uci: string): [SquareName, SquareName] {
   return [uci.slice(0, 2) as SquareName, uci.slice(2, 4) as SquareName];
 }
 
-function play(fen: string, uci: string): Omit<DemoState, "annotated"> {
-  const pos = parsePosition(fen);
-  playUci(pos, uci);
-  return {
-    fen: makeFen(pos.toSetup()),
-    lastMove: squaresOf(uci),
-    check: pos.isCheck(),
-  };
-}
-
-function initialDemoState(): DemoState {
-  const pos = parsePosition(INITIAL_FEN);
-  for (const uci of DEMO_MOVES) {
-    playUci(pos, uci);
+/** Loads the game, then analyses it if no analysis is stored. */
+async function openGame(gameId: string): Promise<void> {
+  const { load } = analysisStore.getState();
+  await load(gameId);
+  const { gameId: loaded, status, start } = analysisStore.getState();
+  if (loaded === gameId && status === "ready") {
+    await start();
   }
-  return {
-    fen: makeFen(pos.toSetup()),
-    lastMove: squaresOf(DEMO_MOVES[DEMO_MOVES.length - 1] ?? ""),
-    check: pos.isCheck(),
-    annotated: true,
-  };
 }
 
+// Analysis page, docs/UI.md §4. The report itself is ticket 2.3: the panel
+// shows the progress, then a raw summary.
 export function AnalysisPage() {
-  const [demo, setDemo] = useState(initialDemoState);
-  const turn = parsePosition(demo.fen).turn;
-  const orientation: Color = "white";
+  const { gameId = "" } = useParams();
+  const game = useAnalysisStore((state) => state.game);
+  const depth = useAnalysisStore((state) => state.depth);
+  const ply = useAnalysisStore((state) => state.ply);
+  const status = useAnalysisStore((state) => state.status);
+  const progress = useAnalysisStore((state) => state.progress);
+  const analysis = useAnalysisStore((state) => state.analysis);
+  const start = useAnalysisStore((state) => state.start);
+  const cancel = useAnalysisStore((state) => state.cancel);
 
-  const handleMove = (uci: string) => {
-    setDemo((current) => ({ ...play(current.fen, uci), annotated: false }));
+  // One engine for the whole visit of the page, freed when leaving it.
+  useEffect(() => () => analysisStore.getState().release(), []);
+
+  useEffect(() => {
+    void openGame(gameId);
+  }, [gameId]);
+
+  const positions = useMemo(
+    () => (game ? gamePositions(game.initialFen, game.moves) : []),
+    [game],
+  );
+  const fen = positions[ply];
+  const evaluation = useLiveQuery(
+    () =>
+      fen === undefined || depth === null
+        ? undefined
+        : evaluationsRepo.findAtLeast(fen, depth),
+    [fen, depth],
+  );
+  const score = evaluation?.lines[0]?.score;
+
+  const orientation: Color = game?.record.userColor ?? "white";
+  const players = game && {
+    white: {
+      name: game.record.white,
+      elo: game.record.whiteElo ?? undefined,
+    },
+    black: {
+      name: game.record.black,
+      elo: game.record.blackElo ?? undefined,
+    },
   };
+  const lastUci = ply > 0 ? game?.moves[ply - 1] : undefined;
 
   return (
     <div className={styles.page}>
       <div className={styles.boardColumn}>
-        <BoardArea
-          top={<PlayerStrip {...DEMO_PLAYERS[opposite(orientation)]} />}
-          bottom={<PlayerStrip {...DEMO_PLAYERS[orientation]} />}
-          evalBar={<EvalBar score={DEMO_SCORE} orientation={orientation} />}
-        >
-          <Board
-            fen={demo.fen}
-            orientation={orientation}
-            lastMove={demo.lastMove}
-            check={demo.check}
-            movable={turn}
-            shapes={demo.annotated ? DEMO_SHAPES : NO_SHAPES}
-            badges={demo.annotated ? DEMO_BADGES : NO_BADGES}
-            onMove={handleMove}
-          />
-        </BoardArea>
+        {players && fen !== undefined && (
+          <BoardArea
+            top={<PlayerStrip {...players[opposite(orientation)]} />}
+            bottom={<PlayerStrip {...players[orientation]} />}
+            evalBar={
+              <EvalBar
+                score={score ?? EVEN_SCORE}
+                orientation={orientation}
+                hidden={score === undefined}
+              />
+            }
+          >
+            <Board
+              fen={fen}
+              orientation={orientation}
+              lastMove={lastUci === undefined ? undefined : squaresOf(lastUci)}
+              check={parsePosition(fen).isCheck()}
+              movable={null}
+            />
+          </BoardArea>
+        )}
       </div>
-      <aside className={styles.panel} />
+      <aside className={styles.panel}>
+        <AnalysisPanel
+          status={status}
+          progress={progress}
+          analysis={analysis}
+          onCancel={cancel}
+          onRestart={() => void start()}
+          onRetry={() => void (game === null ? openGame(gameId) : start())}
+        />
+      </aside>
     </div>
   );
 }
