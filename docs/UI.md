@@ -194,3 +194,70 @@ l'écoute de l'utilisateur avant intégration. Aucun son avant cela.
   défaut), sous-texte « Plus la profondeur est élevée, plus l'analyse est fiable
   et longue. » Enregistrement immédiat au clic, confirmation « Profondeur
   enregistrée ».
+
+## Décisions (validées le 2026-10-24) : page Analyse (ticket 2.3)
+
+- **R1.** Barre latérale : le lien « Analyse » ouvre la dernière partie ouverte sur
+  la page Analyse, mémorisée dans les réglages ; sans partie, il mène à `/parties`.
+- **R2.** Notation française partout (liste des coups, carte du coup, variante,
+  infobulle du graphique) : R, D, T, F, C (« Cf3 »).
+- **R3.** Noms d'ouvertures en anglais, tels que dans la source, pour ce ticket
+  (décision A9).
+- **R4.** Avant la fin de l'analyse (en cours, annulée, en erreur) : panneau du
+  ticket 2.2, sans onglets ni navigation. Une fois l'analyse terminée : onglets,
+  ouverts sur Rapport.
+- **R5.** Ouverture : nom de la position après le dernier coup Théorie, seul, sous
+  le petit libellé « Ouverture » ; ligne masquée sans coup de théorie.
+- **R6.** Précision : titre « Précision », une tuile par camp avec « Blancs » ou
+  « Noirs », le pseudo dessous et le chiffre en 28 px gras. Tuile blanche à texte
+  foncé pour les Blancs, tuile sombre (`--eval-black`) à texte clair pour les Noirs.
+- **R7.** Compteurs : pas d'en-tête (les tuiles en tiennent lieu) ; nombres dans la
+  couleur de la catégorie, 0 en `--text-muted`.
+- **R8.** Graphique (précise le §4) : 120 px de haut. L'aire blanche
+  (`--eval-white`) monte du bas jusqu'à la courbe, sur fond `--eval-black` : le haut
+  signifie que les Blancs gagnent, comme la barre d'évaluation avec les Blancs en
+  bas. Médiane à 50 % en `--border`, points de 4 px de rayon dans la couleur de la
+  catégorie, trait du coup courant de 2 px en `--accent`, infobulle « 12. Cf3 » ou
+  « 12… Cf6 ».
+- **R9.** Carte du coup : « Fxf7+ est un coup brillant », « Cd5 est excellent »,
+  « e4 est le meilleur coup », « Cf3 est un très bon coup », « Cf3 est un bon
+  coup », « e4 est un coup de théorie (Ruy Lopez) », « Rh1 est un coup forcé »,
+  « h3 est une imprécision », « Fd3 est une erreur », « Cf3 est une gaffe »,
+  « Txe5 est une occasion manquée » (sans point final). « À partir de
+  l'Imprécision » : Imprécision, Erreur, Gaffe et Occasion manquée ; le texte
+  gabarit est alors « Le meilleur coup était Fxf7+. ». Position initiale :
+  « Position de départ », sans icône ni bouton.
+- **R10.** Variante : celle du meilleur coup depuis la position avant le coup
+  (MultiPV 1), pour tous les coups, limitée à 10 demi-coups, avec les numéros
+  (« Variante : 12. Cf3 Cc6 13. Fb5 »). Pas de ligne « Meilleur coup » séparée.
+- **R11.** Prévisualisation d'un coup de la variante : coup en surbrillance sur
+  l'échiquier et dans la variante, sans badge ni flèche ; barre d'évaluation sur
+  l'évaluation en cache de la position, masquée sinon. ← → et les boutons de
+  navigation quittent la prévisualisation et naviguent depuis le coup courant.
+  « Retour à la partie » : bouton secondaire, visible seulement pendant la
+  prévisualisation.
+- **R12.** « Voir le meilleur coup » : position avant le coup avec la flèche verte,
+  premier coup de la variante surligné ; « Retour à la partie » pour revenir.
+- **R13.** Flèche verte du meilleur coup (précise le §4) : affichée sauf pour les
+  coups Brillant, Excellent, Meilleur coup, Forcé et Théorie.
+- **R14.** Liste des coups : icône à gauche du coup ; coup courant sur fond
+  `--bg-elevated` arrondi ; partie commençant par un coup noir : cellule « … » côté
+  Blancs.
+- **R15.** Navigation (précise le §3 et le §4) : barre fixe en bas du panneau, dans
+  les deux onglets, avec le bouton ⟲ à droite ; icônes SVG maison ; infobulles
+  « Début », « Coup précédent », « Coup suivant », « Fin », « Retourner
+  l'échiquier » ; boutons désactivés aux bornes ; clavier actif dans les deux
+  onglets. L'orientation n'est pas mémorisée : elle revient à la couleur de
+  l'utilisateur à chaque partie.
+- **R16.** Mode Réessayer : invite « Trouve un meilleur coup pour les Blancs » (ou
+  « les Noirs ») ; pendant le calcul, « Évaluation du coup… » et échiquier bloqué.
+  Le premier coup de la MultiPV 1 est accepté sans moteur ; les autres sont évalués
+  à la profondeur d'analyse, avec le cache des évaluations (lu et alimenté). Après
+  « Bien joué ! », l'échiquier reste sur le coup tenté, bloqué, avec « Voir la
+  solution » et « Quitter ». « Voir la solution » affiche la flèche verte du
+  meilleur coup sur la position avant le coup, que le joueur peut ensuite jouer.
+  « Quitter » ramène au coup revu ; toute navigation (clavier, boutons, liste,
+  graphique) quitte le mode. Badge et flèche masqués ; barre d'évaluation sur la
+  position affichée.
+- **R17.** Position finale de mat ou de pat (précise P1) : barre pleine du côté du
+  vainqueur avec « 1-0 » ou « 0-1 », à moitié avec « ½-½ » pour le pat.
