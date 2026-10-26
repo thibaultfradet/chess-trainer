@@ -1,0 +1,61 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 4px;
+}
+
+.lineLabel {
+  color: var(--text-muted);
+}
+
+.lineMove {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.number {
+  color: var(--text-muted);
+}
+
+.san {
+  padding: 1px 4px;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.san:hover {
+  background: var(--border);
+}
+
+.highlighted,
+.highlighted:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
