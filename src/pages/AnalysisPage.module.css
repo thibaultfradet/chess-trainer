@@ -12,6 +12,8 @@
 }
 
 .panel {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   background: var(--bg-panel);
   border-left: 1px solid var(--border);
