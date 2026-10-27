@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CLASSIFICATIONS, type Classification } from "../../domain/types.ts";
 import type { AnalysisRecord } from "../../services/db/schema.ts";
-import {
-  countRows,
-  formatAccuracy,
-  rawSummaryLines,
-} from "./analysisFormat.ts";
+import { countRows, formatAccuracy } from "./analysisFormat.ts";
 
 function counts(
   values: Partial<Record<Classification, number>>,
@@ -50,30 +46,6 @@ describe("countRows", () => {
       { classification: "mistake", white: 0, black: 0 },
       { classification: "blunder", white: 1, black: 0 },
       { classification: "miss", white: 0, black: 1 },
-    ]);
-  });
-});
-
-describe("rawSummaryLines", () => {
-  it("lists the accuracy and the categories played, in display order", () => {
-    const analysis: AnalysisRecord = {
-      gameId: "pgn:a",
-      depth: 18,
-      algoVersion: 1,
-      moves: [],
-      players: {
-        white: {
-          accuracy: 87.42,
-          counts: counts({ blunder: 1, book: 2, best: 3 }),
-        },
-        black: { accuracy: null, counts: counts({ blunder: 2, book: 2 }) },
-      },
-    };
-    expect(rawSummaryLines(analysis)).toEqual([
-      "Précision : Blancs 87,4 · Noirs —",
-      "Meilleur coup : 3 · 0",
-      "Théorie : 2 · 2",
-      "Gaffe : 1 · 2",
     ]);
   });
 });

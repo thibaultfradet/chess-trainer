@@ -1,29 +1,25 @@
 import type { ReactNode } from "react";
 import { fr } from "../../i18n/fr.ts";
 import type { GameAnalysisProgress } from "../../services/analysis/analyzeGame.ts";
-import type { AnalysisRecord } from "../../services/db/schema.ts";
 import type { AnalysisStatus } from "../../stores/analysisStore.ts";
 import { Button, ButtonLink } from "../common/Button.tsx";
 import styles from "./AnalysisPanel.module.css";
-import { rawSummaryLines } from "./analysisFormat.ts";
 
 const labels = fr.pages.analysis;
 
 export interface AnalysisPanelProps {
   status: AnalysisStatus;
   progress: GameAnalysisProgress | null;
-  analysis: AnalysisRecord | null;
   onCancel(): void;
   onRestart(): void;
   onRetry(): void;
 }
 
-// Right panel of the analysis page while the report (ticket 2.3) is not
-// there: progress, cancellation, errors and a raw text summary.
+// Right panel of the analysis page until the game is analysed (decision
+// R4): progress, cancellation and errors. The report replaces it then.
 export function AnalysisPanel({
   status,
   progress,
-  analysis,
   onCancel,
   onRestart,
   onRetry,
@@ -32,6 +28,7 @@ export function AnalysisPanel({
     case "idle":
     case "loading":
     case "ready":
+    case "done":
       return null;
     case "analysing":
       return progress && <Progress progress={progress} onCancel={onCancel} />;
@@ -53,8 +50,6 @@ export function AnalysisPanel({
           <Button onClick={onRetry}>{labels.retry}</Button>
         </Notice>
       );
-    case "done":
-      return analysis && <RawSummary analysis={analysis} />;
   }
 }
 
@@ -96,18 +91,6 @@ function Notice({ text, children }: { text: string; children: ReactNode }) {
     <div className={styles.section}>
       <p className={styles.text}>{text}</p>
       <div>{children}</div>
-    </div>
-  );
-}
-
-function RawSummary({ analysis }: { analysis: AnalysisRecord }) {
-  return (
-    <div className={styles.section}>
-      {rawSummaryLines(analysis).map((line) => (
-        <p key={line} className={styles.text}>
-          {line}
-        </p>
-      ))}
     </div>
   );
 }

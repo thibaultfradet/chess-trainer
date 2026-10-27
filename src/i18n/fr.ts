@@ -129,10 +129,6 @@ export const fr = {
       backToGames: "Retour aux parties",
       failed: "L'analyse a échoué.",
       retry: "Réessayer",
-      accuracy: (white: string, black: string) =>
-        `Précision : Blancs ${white} · Noirs ${black}`,
-      count: (label: string, white: number, black: number) =>
-        `${label} : ${white} · ${black}`,
       tabs: {
         report: "Rapport",
         moves: "Coups",
