@@ -351,6 +351,66 @@ function parseSingleGame(raw: string): ParsedGame | null {
   return { ok: true, game, sanMoves };
 }
 
+/** Platform and id imposed on a game, for the Chess.com and Lichess APIs. */
+export interface GameSource {
+  platform: Platform;
+  id: string;
+}
+
+export type GameParseResult =
+  | { ok: true; game: GameRecord }
+  | { ok: false; white: string; black: string; reason: PgnErrorReason };
+
+/**
+ * Parses the raw PGN of a single game. Without `source`, the platform comes
+ * from the `Site` header and the id is the hash of the game (`pgnGameId`).
+ * Null for a text without any game.
+ */
+export async function parseGame(
+  raw: string,
+  usernames: readonly string[],
+  source?: GameSource,
+): Promise<GameParseResult | null> {
+  const parsed = parseSingleGame(raw);
+  if (!parsed) {
+    return null;
+  }
+  const { headers } = parsed.game;
+  const white = headers.get("White") ?? "?";
+  const black = headers.get("Black") ?? "?";
+  if (!parsed.ok) {
+    return { ok: false, white, black, reason: parsed.reason };
+  }
+  const date = headers.get("Date") ?? "????.??.??";
+  const result = headers.get("Result") ?? "*";
+  const timeControl = headers.get("TimeControl")?.trim() || null;
+  return {
+    ok: true,
+    game: {
+      id:
+        source?.id ??
+        (await pgnGameId({
+          sanMoves: parsed.sanMoves,
+          white,
+          black,
+          date,
+          result,
+        })),
+      platform: source?.platform ?? platformOf(headers.get("Site")),
+      white,
+      black,
+      whiteElo: parseElo(headers.get("WhiteElo")),
+      blackElo: parseElo(headers.get("BlackElo")),
+      result: parseResult(result),
+      playedAt: playedAtOf(headers),
+      timeControl: timeControl === "?" ? null : timeControl,
+      timeClass: timeClassOf(timeControl ?? undefined),
+      userColor: userColorOf(white, black, usernames),
+      pgn: raw,
+    },
+  };
+}
+
 /**
  * Parses every game of a PGN text. Games that cannot be parsed are reported
  * in `errors` without blocking the others.
@@ -364,40 +424,16 @@ export async function importPgn(
   const chunks = splitPgn(text);
 
   for (const [i, raw] of chunks.entries()) {
-    const parsed = parseSingleGame(raw);
+    const parsed = await parseGame(raw, usernames);
     if (!parsed) {
       continue;
     }
-    const { headers } = parsed.game;
-    const white = headers.get("White") ?? "?";
-    const black = headers.get("Black") ?? "?";
-    if (!parsed.ok) {
-      errors.push({ index: i + 1, white, black, reason: parsed.reason });
-      continue;
+    if (parsed.ok) {
+      games.push(parsed.game);
+    } else {
+      const { white, black, reason } = parsed;
+      errors.push({ index: i + 1, white, black, reason });
     }
-    const date = headers.get("Date") ?? "????.??.??";
-    const result = headers.get("Result") ?? "*";
-    const timeControl = headers.get("TimeControl")?.trim() || null;
-    games.push({
-      id: await pgnGameId({
-        sanMoves: parsed.sanMoves,
-        white,
-        black,
-        date,
-        result,
-      }),
-      platform: platformOf(headers.get("Site")),
-      white,
-      black,
-      whiteElo: parseElo(headers.get("WhiteElo")),
-      blackElo: parseElo(headers.get("BlackElo")),
-      result: parseResult(result),
-      playedAt: playedAtOf(headers),
-      timeControl: timeControl === "?" ? null : timeControl,
-      timeClass: timeClassOf(timeControl ?? undefined),
-      userColor: userColorOf(white, black, usernames),
-      pgn: raw,
-    });
   }
   return { games, errors };
 }
