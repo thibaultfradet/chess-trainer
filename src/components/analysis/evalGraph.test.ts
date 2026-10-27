@@ -113,11 +113,25 @@ describe("graphDots", () => {
   });
 
   it("places a dot on the curve, at the position after its move", () => {
-    // White's win%: 50, 50, then 65 after Black's mistake.
-    const moves = [move(0, "best", 50, 50), move(1, "mistake", 50, 35)];
-    expect(graphDots(moves, 200, 120)).toEqual([
+    // White's win%: 50, 65 after Black's mistake, then 60.
+    const moves = [
+      move(0, "best", 50, 50),
+      move(1, "mistake", 50, 35),
+      move(2, "good", 65, 60),
+    ];
+    expect(graphDots(moves, 300, 120)).toEqual([
       { ply: 2, classification: "mistake", x: 200, y: 42 },
     ]);
+  });
+
+  it("keeps the dots on the edges inside the graph", () => {
+    // Black blunders into a mate: White's win% reaches 100 on the last move.
+    const moves = [move(0, "best", 50, 50), move(1, "blunder", 50, 0)];
+    expect(graphDots(moves, 200, 120)).toEqual([
+      { ply: 2, classification: "blunder", x: 196, y: 4 },
+    ]);
+    const first = [{ ...move(0, "blunder", 50, 0), color: "black" as const }];
+    expect(graphDots(first, 200, 120)[0]).toMatchObject({ x: 196, y: 4 });
   });
 });
 

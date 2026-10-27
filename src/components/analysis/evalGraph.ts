@@ -91,20 +91,31 @@ export function areaPath(points: readonly Point[], height: number): string {
   ].join(" ");
 }
 
-/** Moves marked by a dot, on the curve at the position they lead to. */
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), max);
+
+/**
+ * Moves marked by a dot, on the curve at the position they lead to. A dot
+ * on an edge (a mate, the last move) is moved inside, to be seen whole.
+ */
 export function graphDots(
   moves: readonly ClassifiedMove[],
   width: number,
   height: number,
 ): GraphDot[] {
   const points = graphPoints(whiteWinPercents(moves), width, height);
+  const r = GRAPH_DOT_RADIUS;
   return moves
     .filter((move) => GRAPH_DOT_CLASSIFICATIONS.has(move.classification))
-    .map((move) => ({
-      ...points[move.index + 1]!,
-      ply: move.index + 1,
-      classification: move.classification,
-    }));
+    .map((move) => {
+      const { x, y } = points[move.index + 1]!;
+      return {
+        x: clamp(x, r, width - r),
+        y: clamp(y, r, height - r),
+        ply: move.index + 1,
+        classification: move.classification,
+      };
+    });
 }
 
 /** Ply nearest to a horizontal position, kept within the game. */
