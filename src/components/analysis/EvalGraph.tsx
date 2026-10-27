@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent } from "react";
+import { useMemo, useRef, useState, type MouseEvent } from "react";
 import type { ClassifiedMove } from "../../domain/classify.ts";
 import { fr } from "../../i18n/fr.ts";
 import { CLASSIFICATION_COLORS } from "../../icons/classificationColors.ts";
@@ -48,7 +48,7 @@ export function EvalGraph({ moves, ply, labelOf, onSelect }: EvalGraphProps) {
     width - half,
   );
 
-  const plyAt = (event: PointerEvent<SVGSVGElement>) => {
+  const plyAt = (event: MouseEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     return plyAtX(event.clientX - rect.left, lastPly, rect.width);
   };
