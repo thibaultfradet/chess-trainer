@@ -354,7 +354,8 @@ function parseSingleGame(raw: string): ParsedGame | null {
 /** Platform and id imposed on a game, for the Chess.com and Lichess APIs. */
 export interface GameSource {
   platform: Platform;
-  id: string;
+  /** Null when the API gives none: hash of the game, as for a manual import. */
+  id: string | null;
 }
 
 export type GameParseResult =
