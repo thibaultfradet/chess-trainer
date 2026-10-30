@@ -5,7 +5,8 @@ import type { PositionEval } from "../../domain/types.ts";
 
 export const DB_NAME = "chess-trainer";
 
-export type Platform = "pgn" | "chesscom" | "lichess";
+/** `bot`: a game played against the bot on the play page. */
+export type Platform = "pgn" | "chesscom" | "lichess" | "bot";
 
 export const TIME_CLASSES = [
   "bullet",
@@ -23,7 +24,10 @@ export type GameResult = "1-0" | "0-1" | "1/2-1/2" | "*";
 export type PlayerColor = "white" | "black";
 
 export interface GameRecord {
-  /** `platform:sourceId` for API imports, `pgn:<sha-256>` for manual imports. */
+  /**
+   * `platform:sourceId` for API imports, `pgn:<sha-256>` for manual imports,
+   * `bot:<uuid>` for games against the bot.
+   */
   id: string;
   platform: Platform;
   white: string;
@@ -39,6 +43,10 @@ export interface GameRecord {
   /** Color played by the user, null when no username matches. */
   userColor: PlayerColor | null;
   pgn: string;
+  /** Hints asked by the user, games against the bot only. */
+  hintsUsed?: number;
+  /** Moves taken back by the user, games against the bot only. */
+  undosUsed?: number;
 }
 
 /**

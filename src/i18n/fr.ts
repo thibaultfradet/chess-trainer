@@ -73,6 +73,7 @@ export const fr = {
         pgn: "PGN",
         chesscom: "Chess.com",
         lichess: "Lichess",
+        bot: "Bot",
       },
       timeClasses: {
         bullet: "Bullet",
