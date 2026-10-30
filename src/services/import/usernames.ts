@@ -46,7 +46,8 @@ export async function loadUsernames(
 
 /**
  * Saves the usernames (trimmed) and recomputes the user color of every
- * stored game, in a single transaction.
+ * stored game, in a single transaction. Games against the bot keep the
+ * color the user played.
  */
 export async function saveUsernames(
   usernames: Usernames,
@@ -60,7 +61,9 @@ export async function saveUsernames(
   await db.transaction("rw", db.settings, db.games, async () => {
     await createSettingsRepo(db).set("usernames", cleaned);
     await createGamesRepo(db).updateUserColors((game) =>
-      userColorOf(game.white, game.black, names),
+      game.platform === "bot"
+        ? game.userColor
+        : userColorOf(game.white, game.black, names),
     );
   });
   return cleaned;

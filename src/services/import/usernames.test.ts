@@ -78,4 +78,15 @@ describe("saveUsernames", () => {
     await saveUsernames({ chesscom: "", lichess: "emma" }, db);
     expect(await colors()).toEqual([null, null, "black"]);
   });
+
+  it("keeps the user color of the games against the bot", async () => {
+    await createGamesRepo(db).add({
+      ...game("bot:1", "Moi", "Stockfish (Club ≈ 1600)"),
+      platform: "bot",
+      userColor: "white",
+    });
+
+    await saveUsernames({ chesscom: "alice", lichess: "" }, db);
+    expect((await db.games.get("bot:1"))?.userColor).toBe("white");
+  });
 });
