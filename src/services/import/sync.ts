@@ -9,6 +9,7 @@ import type {
 } from "./apiImport.ts";
 import { importChesscomGames } from "./chesscom.ts";
 import { importLichessGames } from "./lichess.ts";
+import { loadUsernames, saveUsernames } from "./usernames.ts";
 
 export const IMPORT_PERIODS = ["1m", "3m", "12m", "all"] as const;
 
@@ -102,6 +103,21 @@ export interface SyncOptions extends Omit<ApiImportOptions, "since"> {
   now?: () => number;
 }
 
+/**
+ * Saves the imported username in « Mes pseudos » when the field of the
+ * platform is empty, never replacing a saved one (docs/UI.md decision I3).
+ */
+export async function rememberUsername(
+  platform: ApiPlatform,
+  username: string,
+  db: ChessTrainerDb = defaultDb,
+): Promise<void> {
+  const usernames = await loadUsernames(db);
+  if (usernames[platform].trim() === "" && username.trim() !== "") {
+    await saveUsernames({ ...usernames, [platform]: username }, db);
+  }
+}
+
 const IMPORTERS: Record<
   ApiPlatform,
   (options: ApiImportOptions) => Promise<ApiImportResult>
@@ -113,7 +129,8 @@ const IMPORTERS: Record<
 /**
  * Imports the games of a username and, when the import completes, records
  * its start as the last successful import. An update without a previous
- * import covers the whole history.
+ * import covers the whole history. The username is first remembered (see
+ * `rememberUsername`) so that the user color of the games is known.
  */
 export async function syncGames(
   options: SyncOptions,
@@ -121,6 +138,7 @@ export async function syncGames(
   const { platform, mode, now = Date.now, ...rest } = options;
   const db = options.db ?? defaultDb;
   const startedAt = now();
+  await rememberUsername(platform, options.username, db);
   const since =
     mode.kind === "period"
       ? periodStart(mode.period, startedAt)

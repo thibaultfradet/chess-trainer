@@ -1,9 +1,11 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChessTrainerDb } from "../db/schema.ts";
+import { loadUsernames, saveUsernames } from "./usernames.ts";
 import {
   lastSyncOf,
   periodStart,
+  rememberUsername,
   syncGames,
   syncKey,
   UPDATE_MARGIN_MS,
@@ -122,6 +124,26 @@ describe("syncGames", () => {
     expect(await lastSyncOf("lichess", "alice", db)).toBe(
       local(2026, 10, 24, 20),
     );
+  });
+
+  it("remembers the username only when « Mes pseudos » has none", async () => {
+    await saveUsernames({ chesscom: "Bob", lichess: "" }, db);
+    await rememberUsername("lichess", " Alice ", db);
+    await rememberUsername("chesscom", "alice", db);
+    expect(await loadUsernames(db)).toEqual({
+      chesscom: "Bob",
+      lichess: "Alice",
+    });
+
+    await syncGames({
+      platform: "lichess",
+      username: "alice",
+      mode: { kind: "period", period: "all" },
+      fetch: fakeLichess([first]),
+      db,
+    });
+    const [game] = await db.games.toArray();
+    expect(game?.userColor).toBe("white");
   });
 
   it("does not record a failed or cancelled import", async () => {
