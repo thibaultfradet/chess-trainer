@@ -261,3 +261,54 @@ l'écoute de l'utilisateur avant intégration. Aucun son avant cela.
   position affichée.
 - **R17.** Position finale de mat ou de pat (précise P1) : barre pleine du côté du
   vainqueur avec « 1-0 » ou « 0-1 », à moitié avec « ½-½ » pour le pat.
+
+## Décisions (validées le 2026-10-24) : import Chess.com / Lichess et filtres (piste A)
+
+Options recommandées appliquées en l'absence de l'utilisateur, à relire.
+
+- **I1.** « Mettre à jour » : bouton secondaire à côté du bouton principal
+  « Importer », affiché seulement si un import réussi existe déjà pour cette
+  plateforme et ce pseudo, avec la ligne « Dernière synchronisation :
+  24/10/2026 15:40 ».
+- **I2.** « Mettre à jour » reprend les parties commencées jusqu'à **24 h avant**
+  le dernier import réussi (parties en cours au moment de l'import) ; les
+  doublons qui en résultent s'affichent normalement dans le résumé.
+- **I3.** Si le champ « Mes pseudos » de la plateforme est vide, le pseudo de
+  l'import y est enregistré (couleur des parties recalculée, comme D5). Un
+  pseudo déjà enregistré n'est jamais remplacé.
+- **I4.** Textes : libellés « Plateforme », « Pseudo », « Période » ; périodes
+  « 1 mois », « 3 mois », « 12 mois », « Tout ». Progression : « Chess.com :
+  recherche des archives… », « Chess.com : archive 3 / 12 », « Lichess :
+  148 parties reçues ». Erreurs : « Pseudo introuvable sur Chess.com. » /
+  « … sur Lichess. » ; 429 : « Chess.com limite les requêtes : nouvel essai
+  dans 60 s… » (idem Lichess) ; après 3 essais : « Chess.com limite toujours
+  les requêtes : réessaie plus tard. » ; autre réponse : « Chess.com ne répond
+  pas correctement : réessaie plus tard. » ; réseau : « Erreur réseau : vérifie
+  ta connexion. ». Annulation : résumé puis « Import annulé. » ; erreur en
+  cours de route : message d'erreur et résumé partiel. « Importer » désactivé
+  tant que le pseudo est vide. Plateforme par défaut : Chess.com, sauf si seul
+  le pseudo Lichess est renseigné.
+- **I5.** Fermer la modale (bouton ou Échap) pendant un import l'annule
+  proprement ; les autres onglets sont bloqués pendant l'import.
+- **I6.** Barre de filtres : `<select>` natifs aux couleurs du thème
+  (« Plateforme », « Cadence », « Résultat ») et champs date « Du » / « Au »,
+  sur une ligne.
+- **I7.** URL : `?plateforme=chesscom|lichess|pgn`,
+  `cadence=bullet|blitz|rapide|classique|correspondance`,
+  `resultat=victoire|nulle|defaite`, `du=AAAA-MM-JJ`, `au=AAAA-MM-JJ` ;
+  valeurs invalides ignorées ; mise à jour en `replace` (pas d'entrée
+  d'historique).
+- **I8.** Nouvelle variante de bouton **tertiaire** : sans bordure ni fond,
+  texte `--text-muted`, `--text` au survol. « Réinitialiser » est désactivé
+  sans filtre actif.
+- **I9.** Compteur à droite de la barre : nombre de parties correspondant aux
+  filtres (« 0 partie », « 1 partie », « 42 parties »). Sans résultat :
+  « Aucune partie ne correspond aux filtres. » Sans aucune partie : barre
+  masquée, message U3 inchangé.
+- **I10.** « Afficher plus » : bouton secondaire centré sous le tableau, masqué
+  quand tout est affiché ; retour à 50 parties à chaque changement de filtre ;
+  non conservé dans l'URL.
+- **I11.** « 1 mois » : même jour et même heure du mois précédent, en heure
+  locale, ramené au dernier jour d'un mois plus court. Dates des filtres en
+  heure locale, bornes incluses ; « Du » et « Au » se bornent mutuellement
+  (`min` / `max`) ; une saisie incohérente donne 0 partie.
