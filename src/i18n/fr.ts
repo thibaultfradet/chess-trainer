@@ -143,6 +143,9 @@ export const fr = {
         },
         graph: "Graphique d'évaluation",
         review: "Revoir les coups",
+        /** Under the accuracy tiles, games against the bot only. */
+        assistance: (hints: number, undos: number) =>
+          `Indices : ${hints} · Annulations : ${undos}`,
       },
       card: {
         start: "Position de départ",

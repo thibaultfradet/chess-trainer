@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CLASSIFICATIONS, type Classification } from "../../domain/types.ts";
-import type { AnalysisRecord } from "../../services/db/schema.ts";
-import { countRows, formatAccuracy } from "./analysisFormat.ts";
+import type { AnalysisRecord, GameRecord } from "../../services/db/schema.ts";
+import { assistanceText, countRows, formatAccuracy } from "./analysisFormat.ts";
 
 function counts(
   values: Partial<Record<Classification, number>>,
@@ -47,5 +47,35 @@ describe("countRows", () => {
       { classification: "blunder", white: 1, black: 0 },
       { classification: "miss", white: 0, black: 1 },
     ]);
+  });
+});
+
+describe("assistanceText", () => {
+  const game: GameRecord = {
+    id: "bot:1",
+    platform: "bot",
+    white: "Moi",
+    black: "Stockfish (Club ≈ 1600)",
+    whiteElo: null,
+    blackElo: null,
+    result: "1-0",
+    playedAt: 0,
+    timeControl: null,
+    timeClass: null,
+    userColor: "white",
+    pgn: "",
+    hintsUsed: 2,
+    undosUsed: 1,
+  };
+
+  it("counts the hints and undos of a game against the bot", () => {
+    expect(assistanceText(game)).toBe("Indices : 2 · Annulations : 1");
+    expect(
+      assistanceText({ ...game, hintsUsed: undefined, undosUsed: undefined }),
+    ).toBe("Indices : 0 · Annulations : 0");
+  });
+
+  it("is absent for the other games", () => {
+    expect(assistanceText({ ...game, platform: "lichess" })).toBeNull();
   });
 });
