@@ -1,7 +1,13 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChessTrainerDb } from "../db/schema.ts";
-import { lastSyncOf, periodStart, syncGames, syncKey } from "./sync.ts";
+import {
+  lastSyncOf,
+  periodStart,
+  syncGames,
+  syncKey,
+  UPDATE_MARGIN_MS,
+} from "./sync.ts";
 
 function local(year: number, month: number, day: number, hour = 0): number {
   return new Date(year, month - 1, day, hour).getTime();
@@ -83,7 +89,7 @@ describe("syncGames", () => {
     expect(syncKey("lichess", " Alice ")).toBe("lichess:alice");
   });
 
-  it("updates with only the games started since the last import", async () => {
+  it("updates from 24 h before the last import", async () => {
     const startedAt = local(2026, 10, 24, 16);
     await syncGames({
       platform: "lichess",
@@ -93,7 +99,12 @@ describe("syncGames", () => {
       fetch: fakeLichess([first]),
       db,
     });
-    const fetch = fakeLichess([first, second]);
+    // Started before the first import, finished after it.
+    const inProgress = {
+      pgn: pgn("cccccccc", "2026.10.24"),
+      playedAt: local(2026, 10, 24, 15),
+    };
+    const fetch = fakeLichess([first, inProgress, second]);
     const update = await syncGames({
       platform: "lichess",
       username: "alice",
@@ -103,9 +114,11 @@ describe("syncGames", () => {
       db,
     });
     const url = new URL(String(fetch.mock.calls[0]?.[0]));
-    expect(url.searchParams.get("since")).toBe(String(startedAt));
-    expect(update.summary).toEqual({ added: 1, duplicates: 0, errors: [] });
-    expect(await db.games.count()).toBe(2);
+    expect(url.searchParams.get("since")).toBe(
+      String(startedAt - UPDATE_MARGIN_MS),
+    );
+    expect(update.summary).toEqual({ added: 2, duplicates: 0, errors: [] });
+    expect(await db.games.count()).toBe(3);
     expect(await lastSyncOf("lichess", "alice", db)).toBe(
       local(2026, 10, 24, 20),
     );

@@ -74,8 +74,26 @@ async function recordSync(
 
 export type SyncMode =
   | { kind: "period"; period: ImportPeriod }
-  /** Games started since the last successful import (see `lastSyncOf`). */
+  /**
+   * Games started from `UPDATE_MARGIN_MS` before the last successful import
+   * (see `lastSyncOf`).
+   */
   | { kind: "update" };
+
+/**
+ * An update goes back 24 h before the last import, to catch the games that
+ * were in progress then (docs/UI.md decision I2).
+ */
+export const UPDATE_MARGIN_MS = 24 * 60 * 60 * 1000;
+
+async function updateStart(
+  platform: ApiPlatform,
+  username: string,
+  db: ChessTrainerDb,
+): Promise<number | null> {
+  const last = await lastSyncOf(platform, username, db);
+  return last === null ? null : last - UPDATE_MARGIN_MS;
+}
 
 export interface SyncOptions extends Omit<ApiImportOptions, "since"> {
   platform: ApiPlatform;
@@ -106,7 +124,7 @@ export async function syncGames(
   const since =
     mode.kind === "period"
       ? periodStart(mode.period, startedAt)
-      : await lastSyncOf(platform, options.username, db);
+      : await updateStart(platform, options.username, db);
   const result = await IMPORTERS[platform]({ ...rest, since, db });
   if (result.end.kind === "done") {
     await recordSync(platform, options.username, startedAt, db);
