@@ -1,6 +1,8 @@
 // IndexedDB schema (Dexie), see docs/ARCHITECTURE.md "Schéma IndexedDB".
 import Dexie, { type EntityTable, type Table } from "dexie";
 import type { GameClassification } from "../../domain/classify.ts";
+import type { TimeControlId } from "../../domain/play/clock.ts";
+import type { BotTier } from "../../domain/play/tiers.ts";
 import type { PositionEval } from "../../domain/types.ts";
 
 export const DB_NAME = "chess-trainer";
@@ -74,6 +76,17 @@ export interface SettingsMap {
   analysisDepth: number;
   /** Last game opened on the analysis page (docs/UI.md decision R1). */
   lastOpenedGameId: string;
+  /** Last choices before a game against the bot (docs/UI.md §6). */
+  playSetup: PlaySetup;
+}
+
+/** Color chosen before a game against the bot. */
+export type PlayColorChoice = PlayerColor | "random";
+
+export interface PlaySetup {
+  tier: BotTier;
+  color: PlayColorChoice;
+  timeControl: TimeControlId;
 }
 
 export interface Usernames {
