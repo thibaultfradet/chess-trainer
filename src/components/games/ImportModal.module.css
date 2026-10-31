@@ -22,7 +22,9 @@
 
 .actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 12px;
 }
 
 .summary {
@@ -47,4 +49,49 @@
 .failed {
   margin-top: 16px;
   color: var(--result-loss);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.fieldLabel {
+  color: var(--text-muted);
+}
+
+.input {
+  width: 280px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.progress {
+  margin-right: auto;
+  color: var(--text-muted);
+}
+
+.endNote {
+  margin-top: 8px;
+  color: var(--text-muted);
+}
+
+.endError {
+  color: var(--result-loss);
+}
+
+.endError + .summaryText {
+  margin-top: 8px;
 }
