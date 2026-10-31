@@ -194,7 +194,13 @@ function LoadedForm({
                   ? rateLimitText(platform)
                   : apiProgressText(platform, run.progress)}
               </span>
+              {/*
+               * Distinct keys: the cancellation settles before the end of the
+               * click, and a reused <button> turned into « Importer » would
+               * submit the form again.
+               */}
               <Button
+                key="cancel"
                 variant="secondary"
                 onClick={() => controllerRef.current?.abort()}
               >
@@ -205,6 +211,7 @@ function LoadedForm({
             <>
               {lastSync != null && (
                 <Button
+                  key="update"
                   variant="secondary"
                   disabled={trimmed === ""}
                   onClick={() => void start({ kind: "update" })}
@@ -212,7 +219,7 @@ function LoadedForm({
                   {apiLabels.update}
                 </Button>
               )}
-              <Button type="submit" disabled={trimmed === ""}>
+              <Button key="submit" type="submit" disabled={trimmed === ""}>
                 {labels.submit}
               </Button>
             </>
