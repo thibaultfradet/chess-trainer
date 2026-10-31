@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from "react";
 import { Link, type LinkProps } from "react-router";
 import styles from "./Button.module.css";
 
-export type ButtonVariant = "primary" | "secondary";
+export type ButtonVariant = "primary" | "secondary" | "tertiary";
 
 function classes(variant: ButtonVariant, className: string | undefined) {
   return [styles.button, styles[variant], className].filter(Boolean).join(" ");
@@ -12,7 +12,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
 }
 
-/** Primary (green) or secondary (outlined) button. */
+/** Primary (green), secondary (outlined) or tertiary (text only) button. */
 export function Button({
   variant = "primary",
   className,
