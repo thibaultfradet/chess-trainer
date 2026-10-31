@@ -107,3 +107,77 @@ export function filterGames(
 export function hasFilters(filters: GameFilterValues): boolean {
   return Object.values(filters).some((value) => value !== null);
 }
+
+/** Query parameters of the filters and their values (docs/UI.md I7). */
+export const FILTER_PARAMS = {
+  platform: "plateforme",
+  timeClass: "cadence",
+  outcome: "resultat",
+  from: "du",
+  to: "au",
+} as const satisfies Record<keyof GameFilterValues, string>;
+
+const PLATFORM_VALUES: Record<Platform, string> = {
+  chesscom: "chesscom",
+  lichess: "lichess",
+  pgn: "pgn",
+};
+
+const TIME_CLASS_VALUES: Record<TimeClass, string> = {
+  bullet: "bullet",
+  blitz: "blitz",
+  rapid: "rapide",
+  classical: "classique",
+  correspondence: "correspondance",
+};
+
+const OUTCOME_VALUES: Record<Outcome, string> = {
+  win: "victoire",
+  draw: "nulle",
+  loss: "defaite",
+};
+
+function fromParam<K extends string>(
+  values: Record<K, string>,
+  param: string | null,
+): K | null {
+  const entry = Object.entries(values).find(([, value]) => value === param);
+  return entry ? (entry[0] as K) : null;
+}
+
+function dateParam(param: string | null): string | null {
+  return param !== null && localDayStart(param) !== null ? param : null;
+}
+
+/** Filters of the page URL; unknown or invalid values are ignored. */
+export function parseFilterParams(params: URLSearchParams): GameFilterValues {
+  return {
+    platform: fromParam(PLATFORM_VALUES, params.get(FILTER_PARAMS.platform)),
+    timeClass: fromParam(
+      TIME_CLASS_VALUES,
+      params.get(FILTER_PARAMS.timeClass),
+    ),
+    outcome: fromParam(OUTCOME_VALUES, params.get(FILTER_PARAMS.outcome)),
+    from: dateParam(params.get(FILTER_PARAMS.from)),
+    to: dateParam(params.get(FILTER_PARAMS.to)),
+  };
+}
+
+/** Query parameters of the filters, without the unset ones. */
+export function filterParams(filters: GameFilterValues): URLSearchParams {
+  const params = new URLSearchParams();
+  const values: Record<keyof GameFilterValues, string | null> = {
+    platform: filters.platform && PLATFORM_VALUES[filters.platform],
+    timeClass: filters.timeClass && TIME_CLASS_VALUES[filters.timeClass],
+    outcome: filters.outcome && OUTCOME_VALUES[filters.outcome],
+    from: filters.from,
+    to: filters.to,
+  };
+  for (const key of Object.keys(FILTER_PARAMS) as (keyof GameFilterValues)[]) {
+    const value = values[key];
+    if (value !== null) {
+      params.set(FILTER_PARAMS[key], value);
+    }
+  }
+  return params;
+}

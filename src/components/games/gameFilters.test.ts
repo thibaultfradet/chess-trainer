@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { GameRecord } from "../../services/db/schema.ts";
 import {
   filterGames,
+  filterParams,
+  parseFilterParams,
   hasFilters,
   localDayStart,
   matchesFilters,
@@ -98,5 +100,30 @@ describe("matchesFilters", () => {
     expect(
       matchesFilters(game({ playedAt: null }), filters({ from: "garbage" })),
     ).toBe(true);
+  });
+});
+
+describe("filter query parameters", () => {
+  it("round-trips the filters through the url", () => {
+    const values = filters({
+      platform: "chesscom",
+      timeClass: "rapid",
+      outcome: "loss",
+      from: "2024-03-01",
+      to: "2024-03-31",
+    });
+    const params = filterParams(values);
+    expect(params.toString()).toBe(
+      "plateforme=chesscom&cadence=rapide&resultat=defaite&du=2024-03-01&au=2024-03-31",
+    );
+    expect(parseFilterParams(params)).toEqual(values);
+    expect(filterParams(NO_FILTERS).toString()).toBe("");
+  });
+
+  it("ignores unknown or invalid values", () => {
+    const params = new URLSearchParams(
+      "plateforme=fide&cadence=blitz&resultat=gain&du=2024-13-01&au=hier&x=1",
+    );
+    expect(parseFilterParams(params)).toEqual(filters({ timeClass: "blitz" }));
   });
 });
