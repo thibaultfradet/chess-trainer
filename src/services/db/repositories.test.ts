@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAnalysesRepo, type AnalysesRepo } from "./analysesRepo.ts";
+import { createCoachTextsRepo, type CoachTextsRepo } from "./coachTextsRepo.ts";
 import {
   createEvaluationsRepo,
   type EvaluationsRepo,
@@ -20,6 +21,7 @@ let games: GamesRepo;
 let settings: SettingsRepo;
 let evaluations: EvaluationsRepo;
 let analyses: AnalysesRepo;
+let coachTexts: CoachTextsRepo;
 
 beforeEach(() => {
   dbCounter += 1;
@@ -28,6 +30,7 @@ beforeEach(() => {
   settings = createSettingsRepo(db);
   evaluations = createEvaluationsRepo(db);
   analyses = createAnalysesRepo(db);
+  coachTexts = createCoachTextsRepo(db);
 });
 
 afterEach(async () => {
@@ -218,5 +221,22 @@ describe("analysesRepo", () => {
     expect(await analyses.get("pgn:a", 18, 1)).toEqual(analysis(18, 1));
     expect(await analyses.get("pgn:a", 22, 1)).toBeUndefined();
     expect(await analyses.get("pgn:a", 18, 2)).toBeUndefined();
+  });
+});
+
+describe("coachTextsRepo", () => {
+  it("gets an explanation by game, ply and model", async () => {
+    await coachTexts.put({
+      gameId: "pgn:a",
+      ply: 12,
+      model: "qwen3:8b",
+      text: "Ton fou reste en prise.",
+    });
+    expect(await coachTexts.get("pgn:a", 12, "qwen3:8b")).toBe(
+      "Ton fou reste en prise.",
+    );
+    expect(await coachTexts.get("pgn:a", 12, "gemma3:12b")).toBeUndefined();
+    expect(await coachTexts.get("pgn:a", 13, "qwen3:8b")).toBeUndefined();
+    expect(await coachTexts.get("pgn:b", 12, "qwen3:8b")).toBeUndefined();
   });
 });
