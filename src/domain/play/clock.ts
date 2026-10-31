@@ -31,11 +31,32 @@ export function timeControlOf(id: TimeControlId): TimeControl | null {
   return { initialMs: minutes * 60_000, incrementMs: seconds * 1000 };
 }
 
+/** PGN `TimeControl` header: `180+2`, or `-` without a clock (B20). */
+export function timeControlHeader(id: TimeControlId): string {
+  const control = timeControlOf(id);
+  if (control === null) {
+    return "-";
+  }
+  return `${control.initialMs / 1000}+${control.incrementMs / 1000}`;
+}
+
 /** A clock shown below this remaining time is red. */
 export const LOW_TIME_MS = 10_000;
 
 export function isLowTime(remainingMs: number): boolean {
   return remainingMs < LOW_TIME_MS;
+}
+
+/** `4:59`, with tenths below 10 seconds: `0:09.7` (decision J8). */
+export function formatClock(remainingMs: number): string {
+  const ms = Math.max(0, remainingMs);
+  if (isLowTime(ms)) {
+    const tenths = Math.floor(ms / 100);
+    const seconds = String(Math.floor(tenths / 10)).padStart(2, "0");
+    return `0:${seconds}.${tenths % 10}`;
+  }
+  const seconds = Math.floor(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 export interface ClockState {

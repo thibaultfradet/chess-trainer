@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   flaggedSide,
+  formatClock,
   isLowTime,
   newClock,
   pressClock,
@@ -8,6 +9,7 @@ import {
   startClock,
   stopClock,
   TIME_CONTROLS,
+  timeControlHeader,
   timeControlOf,
   timeToFlag,
 } from "./clock.ts";
@@ -45,6 +47,14 @@ describe("time controls", () => {
       initialMs: 1_800_000,
       incrementMs: 0,
     });
+  });
+
+  it("writes the PGN header in seconds, a dash without a clock", () => {
+    expect(timeControlHeader("none")).toBe("-");
+    expect(timeControlHeader("3+2")).toBe("180+2");
+    expect(timeControlHeader("5+0")).toBe("300+0");
+    expect(timeControlHeader("15+10")).toBe("900+10");
+    expect(timeControlHeader("30+0")).toBe("1800+0");
   });
 
   it("turns a clock red under 10 seconds", () => {
@@ -106,5 +116,23 @@ describe("clock", () => {
     expect(flaggedSide(clock, 180_000)).toBe("white");
     expect(remainingTime(clock, "white", 200_000)).toBe(0);
     expect(flaggedSide(stopClock(clock, 10_000), 500_000)).toBeNull();
+  });
+});
+
+describe("formatClock", () => {
+  it("writes minutes and seconds, rounded down", () => {
+    expect(formatClock(1_800_000)).toBe("30:00");
+    expect(formatClock(300_000)).toBe("5:00");
+    expect(formatClock(299_999)).toBe("4:59");
+    expect(formatClock(61_000)).toBe("1:01");
+    expect(formatClock(10_000)).toBe("0:10");
+  });
+
+  it("adds the tenths under 10 seconds", () => {
+    expect(formatClock(9999)).toBe("0:09.9");
+    expect(formatClock(9750)).toBe("0:09.7");
+    expect(formatClock(450)).toBe("0:00.4");
+    expect(formatClock(0)).toBe("0:00.0");
+    expect(formatClock(-20)).toBe("0:00.0");
   });
 });
