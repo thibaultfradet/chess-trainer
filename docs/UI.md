@@ -261,3 +261,43 @@ l'écoute de l'utilisateur avant intégration. Aucun son avant cela.
   position affichée.
 - **R17.** Position finale de mat ou de pat (précise P1) : barre pleine du côté du
   vainqueur avec « 1-0 » ou « 0-1 », à moitié avec « ½-½ » pour le pat.
+
+## Décisions (2026-10-24) : page Jouer (piste C)
+
+Recommandations appliquées par défaut, l'utilisateur étant absent : **à relire**.
+
+- **J1.** Avant la partie : intitulés « Niveau », « Couleur », « Cadence ».
+  Paliers en liste verticale de 9 lignes « Club · ≈ 1600 » (groupe radio, ligne
+  choisie sur `--bg-elevated` avec un bord gauche `--accent`). Cadences dans un
+  `SegmentedControl` en grille 3 × 2. Bouton « Jouer » pleine largeur en bas.
+- **J2.** Palier par défaut à la 1re visite : Club ≈ 1600.
+- **J3.** Échiquier avant la partie : position initiale figée, orientée selon la
+  couleur choisie (Blancs pour Aléatoire), bandeaux avec les noms (bot du palier
+  choisi), pendules au temps initial si une cadence est choisie, barre masquée.
+- **J4.** Pendant la partie : liste des coups en haut du panneau (deux colonnes
+  comme sur la page Analyse, défilement sur le dernier coup). En bas, ligne 1
+  « Indice (N) » et « Annuler le coup », ligne 2 « Abandonner » puis, à droite,
+  l'œil et ⟲ (infobulles « Afficher l'évaluation » / « Masquer l'évaluation »,
+  « Retourner l'échiquier »). Boutons secondaires. Pas de pré-coup.
+- **J5.** Liste des coups en affichage seul, sans navigation dans la partie.
+- **J6.** Bandeaux : mêmes noms que dans le PGN, sans Elo entre parenthèses.
+- **J7.** Icône œil : œil ouvert quand la barre est masquée, œil barré quand elle
+  est visible (`aria-pressed`).
+- **J8.** Pendules : « 4:59 », avec les dixièmes sous 10 s (« 0:09.7 »).
+- **J9.** Pendule active sur fond `--eval-white` avec texte `--bg` ; inactive sur
+  `--bg-elevated` en `--text-muted` ; sous 10 s, fond `--result-loss` et texte
+  blanc.
+- **J10.** Modale de résultat : titre « Victoire », « Défaite » ou « Nulle », la
+  cause dessous, puis « Voir le rapport d'analyse » (principal) et « Nouvelle
+  partie ». Le bouton « Fermer » est gardé pour revoir la position finale ; le
+  panneau reprend alors le résultat, la cause et les deux boutons.
+- **J11.** « Nouvelle partie » ramène au panneau d'avant-partie, derniers choix
+  présélectionnés.
+- **J12.** Modale « Abandonner la partie ? » : option de `Modal` qui masque
+  « Fermer » (Échap = Continuer) ; « Abandonner » en principal, « Continuer » en
+  secondaire.
+- **J13.** Quitter la page pendant une partie : même modale, titre « Quitter la
+  partie en cours ? », texte « Elle sera perdue. », boutons « Quitter »
+  (principal) et « Continuer ». Rechargement ou fermeture de l'onglet : boîte
+  native du navigateur (texte non personnalisable). La partie et les pendules
+  continuent derrière ces modales.
