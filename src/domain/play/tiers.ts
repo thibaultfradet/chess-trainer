@@ -59,3 +59,34 @@ export const TIER_ENGINE_OPTIONS: Record<
   master: limitedElo(2500),
   maximum: FULL_STRENGTH,
 };
+
+/** Search of a bot move: a fixed depth or a fixed time in milliseconds. */
+export type TierSearchLimit = { depth: number } | { movetime: number };
+
+/**
+ * Search limit of each tier. The Elo-limited tiers pick their move at a
+ * depth set by the Elo: more time changes nothing (decision B6).
+ */
+export const TIER_SEARCH_LIMITS: Record<BotTier, TierSearchLimit> = {
+  beginner: { depth: 1 },
+  novice: { depth: 3 },
+  amateur: { movetime: 200 },
+  intermediate: { movetime: 1000 },
+  club: { movetime: 1000 },
+  advanced: { movetime: 1000 },
+  expert: { movetime: 1000 },
+  master: { movetime: 1000 },
+  maximum: { movetime: 2000 },
+};
+
+/** Bounds of the simulated thinking time of the bot (docs/BOT.md §2). */
+export const BOT_DELAY_MIN_MS = 300;
+export const BOT_DELAY_MAX_MS = 800;
+
+/**
+ * Simulated thinking time drawn from `random` in [0, 1): the bot plays at
+ * the end of this time or of its search, whichever comes last (B7).
+ */
+export function botDelay(random: number): number {
+  return BOT_DELAY_MIN_MS + random * (BOT_DELAY_MAX_MS - BOT_DELAY_MIN_MS);
+}

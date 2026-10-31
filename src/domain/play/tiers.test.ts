@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BOT_TIERS, TIER_ELO, TIER_ENGINE_OPTIONS } from "./tiers.ts";
+import {
+  BOT_TIERS,
+  botDelay,
+  TIER_ELO,
+  TIER_ENGINE_OPTIONS,
+  TIER_SEARCH_LIMITS,
+} from "./tiers.ts";
 
 describe("bot tiers", () => {
   it("lists the nine tiers from the weakest to the strongest", () => {
@@ -55,5 +61,34 @@ describe("bot tiers", () => {
       UCI_LimitStrength: false,
       "Skill Level": 20,
     });
+  });
+});
+
+describe("tier search limits", () => {
+  it("searches to a fixed depth on the two lowest tiers", () => {
+    expect(TIER_SEARCH_LIMITS.beginner).toEqual({ depth: 1 });
+    expect(TIER_SEARCH_LIMITS.novice).toEqual({ depth: 3 });
+  });
+
+  it("searches for a fixed time on the other tiers", () => {
+    expect(TIER_SEARCH_LIMITS.amateur).toEqual({ movetime: 200 });
+    for (const tier of [
+      "intermediate",
+      "club",
+      "advanced",
+      "expert",
+      "master",
+    ] as const) {
+      expect(TIER_SEARCH_LIMITS[tier]).toEqual({ movetime: 1000 });
+    }
+    expect(TIER_SEARCH_LIMITS.maximum).toEqual({ movetime: 2000 });
+  });
+});
+
+describe("botDelay", () => {
+  it("draws a simulated thinking time between 300 and 800 ms", () => {
+    expect(botDelay(0)).toBe(300);
+    expect(botDelay(0.5)).toBe(550);
+    expect(botDelay(0.999999)).toBeLessThan(800);
   });
 });
