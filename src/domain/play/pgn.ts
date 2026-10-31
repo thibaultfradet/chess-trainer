@@ -10,6 +10,12 @@ import {
 import { makeSanAndPlay } from "chessops/san";
 import { parseLegalUci } from "../position.ts";
 
+/** PGN date of a local date: `2026.10.24` (decision B19). */
+export function pgnDate(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+}
+
 export interface BotGameHeaders {
   event: string;
   /** PGN date, `YYYY.MM.DD`. */

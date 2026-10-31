@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readMainline } from "../../services/import/pgn.ts";
-import { botGamePgn, type BotGameHeaders } from "./pgn.ts";
+import { botGamePgn, pgnDate, type BotGameHeaders } from "./pgn.ts";
 
 const HEADERS: BotGameHeaders = {
   event: "Partie contre le bot",
@@ -38,5 +38,12 @@ describe("botGamePgn", () => {
 
   it("rejects an illegal move", () => {
     expect(() => botGamePgn(HEADERS, ["e2e5"])).toThrow();
+  });
+});
+
+describe("pgnDate", () => {
+  it("writes the local date with dots", () => {
+    expect(pgnDate(new Date(2026, 9, 24, 23, 59))).toBe("2026.10.24");
+    expect(pgnDate(new Date(2027, 0, 5))).toBe("2027.01.05");
   });
 });
