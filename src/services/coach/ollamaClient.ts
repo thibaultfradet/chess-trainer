@@ -7,6 +7,19 @@ const AVAILABILITY_TIMEOUT_MS = 5000;
 /** Sampling temperature of the coach, docs/COACH.md §3. */
 export const COACH_TEMPERATURE = 0.3;
 
+/** Recommended model of the coach, docs/COACH.md §6. */
+export const RECOMMENDED_MODEL = "qwen3:8b";
+
+/**
+ * Default model of the coach: the recommended one if it is installed,
+ * otherwise the first installed model; null without any.
+ */
+export function defaultModel(installed: readonly string[]): string | null {
+  return installed.includes(RECOMMENDED_MODEL)
+    ? RECOMMENDED_MODEL
+    : (installed[0] ?? null);
+}
+
 /** True when Ollama answers `GET /api/tags` with a success status. */
 export async function isOllamaAvailable(): Promise<boolean> {
   try {

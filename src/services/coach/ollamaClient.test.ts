@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  defaultModel,
   listModels,
   OllamaError,
   parseJsonLines,
@@ -42,6 +43,20 @@ describe("parseJsonLines", () => {
       { b: 2 },
       { c: 3 },
     ]);
+  });
+});
+
+describe("defaultModel", () => {
+  it("prefers qwen3:8b when it is installed", () => {
+    expect(defaultModel(["gemma3:12b", "qwen3:8b"])).toBe("qwen3:8b");
+  });
+
+  it("falls back to the first installed model", () => {
+    expect(defaultModel(["gemma3:12b", "mistral-nemo:12b"])).toBe("gemma3:12b");
+  });
+
+  it("gives null without any model", () => {
+    expect(defaultModel([])).toBeNull();
   });
 });
 

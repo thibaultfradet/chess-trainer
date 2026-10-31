@@ -66,6 +66,8 @@ export interface SettingsMap {
   analysisDepth: number;
   /** Last game opened on the analysis page (docs/UI.md decision R1). */
   lastOpenedGameId: string;
+  /** Ollama model of the coach (docs/COACH.md §6). */
+  coachModel: string;
 }
 
 export interface Usernames {
