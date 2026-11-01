@@ -1,0 +1,27 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tier {
+  padding: 7px 12px;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tier:hover:not([aria-checked="true"]) {
+  background: color-mix(in srgb, var(--bg-elevated) 50%, transparent);
+}
+
+.tier[aria-checked="true"] {
+  border-left-color: var(--accent);
+  background: var(--bg-elevated);
+}
