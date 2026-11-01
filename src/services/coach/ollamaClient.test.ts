@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  coachModel,
   defaultModel,
   listModels,
   OllamaError,
@@ -60,12 +61,28 @@ describe("defaultModel", () => {
   });
 });
 
+describe("coachModel", () => {
+  it("keeps the saved model while it is installed", () => {
+    expect(coachModel("gemma3:12b", ["gemma3:12b", "qwen3:8b"])).toBe(
+      "gemma3:12b",
+    );
+  });
+
+  it("falls back to the default model", () => {
+    expect(coachModel("llama3.1:8b", ["gemma3:12b", "qwen3:8b"])).toBe(
+      "qwen3:8b",
+    );
+    expect(coachModel(undefined, ["gemma3:12b"])).toBe("gemma3:12b");
+    expect(coachModel("qwen3:8b", [])).toBeNull();
+  });
+});
+
 describe("listModels", () => {
-  it("returns the names of the installed models", async () => {
+  it("returns the names of the installed models, sorted", async () => {
     const fetchMock = vi.fn(() =>
       Promise.resolve(
         Response.json({
-          models: [{ name: "gemma3:12b" }, { name: "qwen3:8b" }],
+          models: [{ name: "qwen3:8b" }, { name: "gemma3:12b" }],
         }),
       ),
     );

@@ -20,6 +20,19 @@ export function defaultModel(installed: readonly string[]): string | null {
     : (installed[0] ?? null);
 }
 
+/**
+ * Model used by the coach: the saved one while it is installed, otherwise
+ * the default model (docs/UI.md decision K7).
+ */
+export function coachModel(
+  saved: string | undefined,
+  installed: readonly string[],
+): string | null {
+  return saved !== undefined && installed.includes(saved)
+    ? saved
+    : defaultModel(installed);
+}
+
 /** True when Ollama answers `GET /api/tags` with a success status. */
 export async function isOllamaAvailable(): Promise<boolean> {
   try {
@@ -89,13 +102,18 @@ async function request(path: string, init: RequestInit): Promise<Response> {
     : new OllamaError("request", message);
 }
 
-/** Names of the installed models (`GET /api/tags`), in Ollama's order. */
+/**
+ * Names of the installed models (`GET /api/tags`), in alphabetical order
+ * (docs/UI.md decision K6).
+ */
 export async function listModels(signal?: AbortSignal): Promise<string[]> {
   const response = await request("/api/tags", {
     signal: signal ?? AbortSignal.timeout(AVAILABILITY_TIMEOUT_MS),
   });
   const body = (await response.json()) as { models?: { name: string }[] };
-  return (body.models ?? []).map((model) => model.name);
+  return (body.models ?? [])
+    .map((model) => model.name)
+    .sort((a, b) => a.localeCompare(b));
 }
 
 /**
