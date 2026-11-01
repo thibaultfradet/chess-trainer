@@ -261,3 +261,34 @@ l'écoute de l'utilisateur avant intégration. Aucun son avant cela.
   position affichée.
 - **R17.** Position finale de mat ou de pat (précise P1) : barre pleine du côté du
   vainqueur avec « 1-0 » ou « 0-1 », à moitié avec « ½-½ » pour le pat.
+
+## Décisions (2026-10-24) : coach (piste B)
+
+Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
+
+- **K1.** Bloc Coach de la carte du coup : paragraphe simple sous la phrase
+  titre, sans libellé, pour Imprécision, Erreur, Gaffe, Occasion manquée,
+  Brillant et Excellent. Il remplace le texte « Le meilleur coup était … ».
+- **K2.** Avant le premier token : « Le coach réfléchit… » en `--text-muted`.
+- **K3.** La génération démarre quand le coup devient courant avec l'onglet
+  Coups affiché (carte visible). Changer de coup ou d'onglet, ou passer en mode
+  Réessayer, l'abandonne (rien en cache) ; elle reprend au retour.
+- **K4.** Repli et réponses rejetées ne sont jamais mis en cache. Ollama
+  injoignable, erreur d'Ollama (modèle introuvable…) ou aucun modèle installé :
+  texte de repli et « Explication simplifiée (coach hors ligne) » ; réponse
+  rejetée : « Explication simplifiée ». La mention suit le texte, sur sa propre
+  ligne, en `--text-muted`.
+- **K5.** Fichiers : `services/coach/explainMove.ts` (orchestration : modèle,
+  cache, faits, streaming, validation, repli), état dans `analysisStore` (il
+  possède le moteur et le coup courant), composant
+  `components/analysis/CoachText.tsx`.
+- **K6.** Réglages, section « Coach » sous « Analyse ». Première ligne : point
+  vert ou gris et « Coach disponible » / « Coach hors ligne » ; hors ligne, rien
+  d'autre. En ligne : liste déroulante « Modèle » (ordre alphabétique),
+  enregistrement immédiat et confirmation « Modèle enregistré » ; sans modèle :
+  « Aucun modèle installé. Installe-en un avec `ollama pull qwen3:8b`. »
+  (commande en police monospace).
+- **K7.** Modèle enregistré qui n'est plus installé : le modèle par défaut est
+  utilisé (qwen3:8b, sinon le premier par ordre alphabétique), sans message.
+- **K8.** État et liste des modèles rafraîchis à l'ouverture de la page, puis
+  toutes les 30 s.

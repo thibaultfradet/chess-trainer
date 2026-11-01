@@ -95,3 +95,89 @@ Modèle configurable dans les réglages : liste remplie depuis `/api/tags`.
   et les coups **Brillant** et **Excellent** (une phrase courte). Les autres coups ont
   un texte gabarit, sans LLM.
 - **C4.** Résumé global de la partie par le coach : oui, en **phase 4**.
+
+## Décisions (2026-10-24) : piste Coach
+
+Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
+
+Motifs (§2) :
+
+- **C5.** Un motif n'est retenu que s'il n'existait pas avant le coup étudié (la
+  meilleure réponse adverse pour `allowed`, le meilleur coup pour `missed`).
+  `missed` est vide quand le coup joué est le meilleur coup du moteur.
+- **C6.** Les pions comptent comme des pièces pour la pièce en prise, les cibles
+  de fourchette, le clouage, l'enfilade et la surcharge ; seule la pièce non
+  défendue les exclut.
+- **C7.** Surcharge : un défenseur qui protège seul au moins 2 pièces attaquées.
+  Les « cases attaquées » ne sont pas détectées.
+- **C8.** Mat du couloir (strict) : roi mat sur la 1re ou la 8e rangée, toutes les
+  cases devant lui occupées par ses propres pions.
+- **C9.** Menace ignorée, gain : bilan matériel de l'adversaire après les
+  4 premiers demi-coups de la PV du coup nul (profondeur 10) ≥ 2 points (comme la
+  règle A7 du Brillant), ou mat annoncé en 5 coups ou moins. Pas de coup nul
+  quand le joueur est en échec.
+- **C10.** Menace ignorée, « encore exécutable » : le premier coup de la menace
+  est légal après le coup joué ; on le joue, et le moteur (profondeur 10)
+  confirme encore le gain selon C9 (bilan sur 4 demi-coups à partir de ce coup,
+  ou mat en 5 coups ou moins, ce coup compris).
+- **C11.** Les recherches de profondeur 10 utilisent le moteur de la page Analyse
+  (MultiPV 1) ; leurs résultats sont mis en cache dans `evaluations`.
+
+Faits (§1) :
+
+- **C12.** `evalBefore` et `evalAfter` du point de vue du joueur :
+  `{ pawns }` en pions à 1 décimale, ou `{ mateIn }` signé (positif : le joueur
+  mate ; 0 : la position est mat), avec `winPercent`, le win% du joueur arrondi
+  à l'entier. `winLoss` est arrondi à l'entier.
+- **C13.** Champ ajouté : `reply: { san, pv, materialDelta }`, la meilleure
+  réponse adverse au coup joué (6 demi-coups), absent quand la partie est finie
+  après le coup. `materialDelta` reste sur `best.pv`.
+- **C14.** `materialDelta` : `afterPv` est le bilan matériel du joueur en fin de
+  ligne moins son bilan dans P0 ; `pieces` liste les pièces prises le long de la
+  ligne, au format « fou e4 (noirs) ».
+- **C15.** Clés du JSON en anglais, valeurs en français : pièces (« fou »),
+  camps (« blancs »), catégorie (« Gaffe »), types de motifs (« fourchette »,
+  « clouage absolu »…). Une pièce s'écrit `{ piece, side, square }`.
+- **C16.** `opening` : nom de la position avant le coup si elle est dans la base
+  d'ouvertures, absent sinon.
+- **C17.** `threatIgnored` : `{ san, pv, gain | mateIn, motifs }`, soit le coup
+  menaçant et sa PV (6 demi-coups) depuis la position du coup nul, le gain en
+  points ou le mat en N, et les motifs créés par le coup menaçant.
+
+Prompt (§3) :
+
+- **C18.** System : le texte du §3, suivi de « Tu tutoies le joueur. Tu écris les
+  coups en notation française (R, D, T, F, C), exactement comme dans les
+  faits. ». Pour Brillant et Excellent, « en 2 à 4 phrases simples » devient
+  « en une phrase courte ».
+- **C19.** User : « Faits du coup (JSON) : », le JSON, puis « Explique ce coup au
+  joueur en 2 à 4 phrases simples. » (« Félicite le joueur en une phrase
+  courte. » pour Brillant et Excellent).
+
+Validation (§4) :
+
+- **C20.** Coups autorisés : coup joué, meilleur coup, `best.pv`, `reply`, coup et
+  PV de la menace. Comparaison sans `+`, `#`, `=`, `!`, `?` (`0-0` lu `O-O`).
+- **C21.** Une case seule (« e4 ») est acceptée si elle apparaît dans les faits
+  (coup, case d'une pièce, d'un motif ou d'une prise).
+- **C22.** Notation anglaise (`Nf3`, `Bb5`…) rejetée, même si le coup existe dans
+  les faits. `Rf1` se lit en français (roi).
+- **C23.** Validation au fil du streaming (tokens complets, suivis d'un espace),
+  puis sur le texte final ; la génération s'arrête au premier token invalide.
+  Une réponse vide est rejetée.
+
+Repli (§5) :
+
+- **C24.** Ni catégorie ni variante (déjà dans la carte du coup). Erreurs :
+  « Le meilleur coup était Cf3. », puis au plus 2 phrases, par priorité : mat
+  (permis, puis manqué), menace ignorée, pièces en prise, motif permis, motif
+  manqué.
+- **C25.** Gabarits : « Ton coup laisse le fou e4 en prise. » ; « Tu n'as pas
+  paré la menace Cxe5. » ; « Ton coup permet un mat en 3. » (« … (mat du
+  couloir). ») ; « Tu avais un mat en 2. » ; « Ton coup permet à l'adversaire une
+  fourchette du cavalier c7 sur le roi et la tour a8. » ; « Le meilleur coup
+  créait un clouage du cavalier c6 par le fou b5. » ; même tournure pour les
+  autres motifs (`src/i18n/fr.ts`) ; pas de phrase pour la pièce non défendue.
+  Brillant : « Un vrai sacrifice, qui tient : bravo ! » ; Excellent : « C'était
+  le seul bon coup : bien vu ! ». « Il permet » (proposition) devient « Ton coup
+  permet », pour ne pas le confondre avec le meilleur coup.

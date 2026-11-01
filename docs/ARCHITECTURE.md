@@ -127,3 +127,5 @@ Légende : **S** = séquentiel sur `main` (projet board `chess-trainer`) ;
   en français, centralisés dans `src/i18n/fr.ts` (objet typé, sans lib i18n).
 - **Q3. COEP** : `require-corp`, pas d'avatars ni d'images externes.
 - **Q4. Navigateurs** : Chrome et Firefox (versions récentes).
+- **Q5.** Le proxy `/ollama` est aussi déclaré pour `vite preview` (décision du
+  2026-10-24, piste Coach, option recommandée à relire).
