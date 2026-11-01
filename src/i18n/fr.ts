@@ -39,6 +39,94 @@ export const fr = {
     online: "Coach disponible",
     offline: "Coach hors ligne",
   },
+  /** Coach of the move card, docs/COACH.md and docs/UI.md decisions K1 to K4. */
+  coach: {
+    thinking: "Le coach réfléchit…",
+    simplified: "Explication simplifiée",
+    simplifiedOffline: "Explication simplifiée (coach hors ligne)",
+    /** Values of the facts sent to the coach (decision C15). */
+    facts: {
+      sides: { white: "blancs", black: "noirs" },
+      pieces: {
+        king: "roi",
+        queen: "dame",
+        rook: "tour",
+        bishop: "fou",
+        knight: "cavalier",
+        pawn: "pion",
+      },
+      motifs: {
+        hanging: "pièce en prise",
+        undefended: "pièce non défendue",
+        fork: "fourchette",
+        absolutePin: "clouage absolu",
+        relativePin: "clouage relatif",
+        skewer: "enfilade",
+        discoveredAttack: "attaque à la découverte",
+        discoveredCheck: "échec à la découverte",
+        doubleCheck: "échec double",
+        imminentMate: "mat imminent",
+        backRankMate: "mat du couloir",
+        overload: "surcharge",
+        promotionThreat: "menace de promotion",
+      },
+      /** A piece taken along a line: `fou e4 (noirs)`. */
+      capture: (piece: string, square: string, side: string) =>
+        `${piece} ${square} (${side})`,
+    },
+    /** Template text without the coach, decisions C24 and C25. */
+    fallback: {
+      brilliant: "Un vrai sacrifice, qui tient : bravo !",
+      excellent: "C'était le seul bon coup : bien vu !",
+      hanging: (pieces: string) => `Ton coup laisse ${pieces} en prise.`,
+      threat: (san: string) => `Tu n'as pas paré la menace ${san}.`,
+      mateAllowed: (moves: number, backRank: boolean) =>
+        `Ton coup permet un mat en ${moves}${backRank ? " (mat du couloir)" : ""}.`,
+      mateMissed: (moves: number, backRank: boolean) =>
+        `Tu avais un mat en ${moves}${backRank ? " (mat du couloir)" : ""}.`,
+      allowed: (motif: string) => `Ton coup permet à l'adversaire ${motif}.`,
+      missed: (motif: string) => `Le meilleur coup créait ${motif}.`,
+      /** Last separator of a list: `le roi et la tour a8`. */
+      and: " et ",
+      /** A piece as a subject or an object: `le fou`, `la tour`. */
+      the: {
+        king: "le roi",
+        queen: "la dame",
+        rook: "la tour",
+        bishop: "le fou",
+        knight: "le cavalier",
+        pawn: "le pion",
+      },
+      /** A piece after « de »: `du fou`, `de la tour`. */
+      of: {
+        king: "du roi",
+        queen: "de la dame",
+        rook: "de la tour",
+        bishop: "du fou",
+        knight: "du cavalier",
+        pawn: "du pion",
+      },
+      /** Motifs as noun phrases; pieces are already written (`du fou e4`). */
+      motifs: {
+        hanging: (target: string) => `une attaque sur ${target}, en prise`,
+        fork: (ofAttacker: string, targets: string) =>
+          `une fourchette ${ofAttacker} sur ${targets}`,
+        pin: (ofPinned: string, pinner: string) =>
+          `un clouage ${ofPinned} par ${pinner}`,
+        skewer: (ofFront: string, ofBack: string, attacker: string) =>
+          `une enfilade ${ofFront} et ${ofBack} par ${attacker}`,
+        discoveredAttack: (ofAttacker: string, target: string) =>
+          `une attaque à la découverte ${ofAttacker} sur ${target}`,
+        discoveredCheck: (ofAttacker: string) =>
+          `un échec à la découverte ${ofAttacker}`,
+        doubleCheck: (ofCheckers: string) => `un échec double ${ofCheckers}`,
+        overload: (ofDefender: string, ofDefended: string) =>
+          `la surcharge ${ofDefender}, unique défenseur ${ofDefended}`,
+        promotionThreat: (ofPawn: string) =>
+          `une menace de promotion ${ofPawn}`,
+      },
+    },
+  },
   classifications: {
     brilliant: "Brillant",
     excellent: "Excellent",
@@ -199,6 +287,17 @@ export const fr = {
         depthHint:
           "Plus la profondeur est élevée, plus l'analyse est fiable et longue.",
         saved: "Profondeur enregistrée",
+      },
+      coach: {
+        title: "Coach",
+        model: "Modèle",
+        saved: "Modèle enregistré",
+        /** Shown without any model: the command is set in monospace. */
+        noModel: {
+          before: "Aucun modèle installé. Installe-en un avec ",
+          command: "ollama pull qwen3:8b",
+          after: ".",
+        },
       },
     },
     debugEngine: {
