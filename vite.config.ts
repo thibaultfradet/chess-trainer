@@ -8,20 +8,24 @@ const crossOriginIsolationHeaders = {
   "Cross-Origin-Embedder-Policy": "require-corp",
 };
 
+// The coach reaches the local Ollama server through `/ollama`.
+const ollamaProxy = {
+  "/ollama": {
+    target: "http://localhost:11434",
+    changeOrigin: true,
+    rewrite: (path: string) => path.replace(/^\/ollama/, ""),
+  },
+};
+
 export default defineConfig({
   plugins: [react()],
   server: {
     headers: crossOriginIsolationHeaders,
-    proxy: {
-      "/ollama": {
-        target: "http://localhost:11434",
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/ollama/, ""),
-      },
-    },
+    proxy: ollamaProxy,
   },
   preview: {
     headers: crossOriginIsolationHeaders,
+    proxy: ollamaProxy,
   },
   test: {
     environment: "node",
