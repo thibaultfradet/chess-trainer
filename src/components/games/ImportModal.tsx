@@ -8,8 +8,9 @@ import {
 import { Button } from "../common/Button.tsx";
 import { Modal } from "../common/Modal.tsx";
 import { Tabs, type TabItem } from "../common/Tabs.tsx";
-import { errorText, summaryText } from "./gameFormat.ts";
+import { ApiImportForm } from "./ApiImportForm.tsx";
 import styles from "./ImportModal.module.css";
+import { ImportSummaryView } from "./ImportSummaryView.tsx";
 
 const labels = fr.pages.games.importModal;
 
@@ -18,13 +19,7 @@ type ImportTab = "paste" | "file" | "api";
 const TABS: readonly TabItem<ImportTab>[] = [
   { key: "paste", label: labels.tabs.paste },
   { key: "file", label: labels.tabs.file },
-  // Chess.com and Lichess APIs: phase 3, track A.
-  {
-    key: "api",
-    label: labels.tabs.api,
-    disabled: true,
-    note: labels.comingSoon,
-  },
+  { key: "api", label: labels.tabs.api },
 ];
 
 type Outcome =
@@ -34,13 +29,22 @@ interface ImportModalProps {
   onClose: () => void;
 }
 
-/** Import of PGN games, pasted or from files. Mounted only while open. */
+/**
+ * Import of games, pasted, from PGN files or from Chess.com and Lichess.
+ * Mounted only while open.
+ */
 export function ImportModal({ onClose }: ImportModalProps) {
   const [tab, setTab] = useState<ImportTab>("paste");
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
+  const [apiRunning, setApiRunning] = useState(false);
+
+  // The other tabs are locked while an API import runs (docs/UI.md I5).
+  const tabs = apiRunning
+    ? TABS.map((item) => ({ ...item, disabled: item.key !== tab }))
+    : TABS;
 
   const canSubmit =
     !busy && (tab === "paste" ? text.trim() !== "" : files.length > 0);
@@ -71,38 +75,42 @@ export function ImportModal({ onClose }: ImportModalProps) {
 
   return (
     <Modal open title={labels.title} onClose={onClose}>
-      <Tabs items={TABS} active={tab} onChange={setTab}>
-        <form className={styles.form} onSubmit={handleSubmit}>
-          {tab === "paste" ? (
-            <textarea
-              className={styles.textarea}
-              aria-label={labels.tabs.paste}
-              placeholder={labels.pastePlaceholder}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              spellCheck={false}
-              autoFocus
-            />
-          ) : (
-            <input
-              className={styles.file}
-              type="file"
-              accept=".pgn"
-              multiple
-              aria-label={labels.tabs.file}
-              onChange={(event) =>
-                setFiles(Array.from(event.target.files ?? []))
-              }
-            />
-          )}
-          <div className={styles.actions}>
-            <Button type="submit" disabled={!canSubmit}>
-              {labels.submit}
-            </Button>
-          </div>
-        </form>
+      <Tabs items={tabs} active={tab} onChange={setTab}>
+        {tab === "api" ? (
+          <ApiImportForm onRunningChange={setApiRunning} />
+        ) : (
+          <form className={styles.form} onSubmit={handleSubmit}>
+            {tab === "paste" ? (
+              <textarea
+                className={styles.textarea}
+                aria-label={labels.tabs.paste}
+                placeholder={labels.pastePlaceholder}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                spellCheck={false}
+                autoFocus
+              />
+            ) : (
+              <input
+                className={styles.file}
+                type="file"
+                accept=".pgn"
+                multiple
+                aria-label={labels.tabs.file}
+                onChange={(event) =>
+                  setFiles(Array.from(event.target.files ?? []))
+                }
+              />
+            )}
+            <div className={styles.actions}>
+              <Button type="submit" disabled={!canSubmit}>
+                {labels.submit}
+              </Button>
+            </div>
+          </form>
+        )}
       </Tabs>
-      {outcome && <ImportOutcome outcome={outcome} />}
+      {tab !== "api" && outcome && <ImportOutcome outcome={outcome} />}
     </Modal>
   );
 }
@@ -115,19 +123,9 @@ function ImportOutcome({ outcome }: { outcome: NonNullable<Outcome> }) {
       </p>
     );
   }
-  const { summary } = outcome;
   return (
     <div className={styles.summary} role="status">
-      <p className={styles.summaryText}>{summaryText(summary)}</p>
-      {summary.errors.length > 0 && (
-        <ul className={styles.errors}>
-          {summary.errors.map((error) => (
-            <li key={`${error.fileName ?? ""}#${error.index}`}>
-              {errorText(error)}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ImportSummaryView summary={outcome.summary} />
     </div>
   );
 }

@@ -1,0 +1,43 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+/* A label and its control never wrap apart. */
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.field label {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.field select,
+.field input {
+  padding: 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  color-scheme: dark;
+}
+
+.field input {
+  width: 122px;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.count {
+  color: var(--text-muted);
+  white-space: nowrap;
+}

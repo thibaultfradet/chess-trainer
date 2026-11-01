@@ -66,6 +66,11 @@ export interface SettingsMap {
   analysisDepth: number;
   /** Last game opened on the analysis page (docs/UI.md decision R1). */
   lastOpenedGameId: string;
+  /**
+   * Start of the last successful Chess.com or Lichess import, ms since
+   * epoch, by `platform:username` (lowercase username).
+   */
+  apiSyncs: Record<string, number>;
 }
 
 export interface Usernames {

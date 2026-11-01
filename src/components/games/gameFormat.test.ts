@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { GameRecord } from "../../services/db/schema.ts";
 import type { SourcedImportError } from "../../services/import/importGames.ts";
 import {
+  apiEndText,
+  apiProgressText,
   errorText,
   formatDate,
+  formatDateTime,
   formatTimeClass,
   opponentLabel,
+  rateLimitText,
   resultBadge,
   summaryText,
 } from "./gameFormat.ts";
@@ -144,5 +148,49 @@ describe("import summary", () => {
     expect(errorText(error({ fileName: "mars.pgn" }))).toBe(
       "Partie 2 de mars.pgn (Carla – alice) : aucun coup",
     );
+  });
+});
+
+describe("api import texts", () => {
+  it("formats the last synchronisation time", () => {
+    expect(formatDateTime(new Date(2026, 9, 24, 15, 40).getTime())).toBe(
+      "24/10/2026 15:40",
+    );
+  });
+
+  it("describes the progress", () => {
+    expect(apiProgressText("chesscom", null)).toBe(
+      "Chess.com : recherche des archives…",
+    );
+    expect(
+      apiProgressText("chesscom", {
+        platform: "chesscom",
+        archive: 3,
+        archives: 12,
+      }),
+    ).toBe("Chess.com : archive 3 / 12");
+    expect(apiProgressText("lichess", null)).toBe("Lichess : 0 partie reçue");
+    expect(
+      apiProgressText("lichess", { platform: "lichess", received: 148 }),
+    ).toBe("Lichess : 148 parties reçues");
+    expect(rateLimitText("lichess")).toBe(
+      "Lichess limite les requêtes : nouvel essai dans 60 s…",
+    );
+  });
+
+  it("describes the end of an import", () => {
+    expect(apiEndText("chesscom", { kind: "done" })).toBeNull();
+    expect(apiEndText("lichess", { kind: "cancelled" })).toBe("Import annulé.");
+    const failed = (
+      error: "userNotFound" | "rateLimited" | "http" | "network",
+    ) => apiEndText("chesscom", { kind: "failed", error });
+    expect(failed("userNotFound")).toBe("Pseudo introuvable sur Chess.com.");
+    expect(failed("rateLimited")).toBe(
+      "Chess.com limite toujours les requêtes : réessaie plus tard.",
+    );
+    expect(failed("http")).toBe(
+      "Chess.com ne répond pas correctement : réessaie plus tard.",
+    );
+    expect(failed("network")).toBe("Erreur réseau : vérifie ta connexion.");
   });
 });

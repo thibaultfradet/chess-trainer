@@ -2,6 +2,11 @@
 import { fr } from "../../i18n/fr.ts";
 import type { GameRecord, GameResult } from "../../services/db/schema.ts";
 import type {
+  ApiImportEnd,
+  ApiImportProgress,
+  ApiPlatform,
+} from "../../services/import/apiImport.ts";
+import type {
   ImportSummary,
   SourcedImportError,
 } from "../../services/import/importGames.ts";
@@ -14,6 +19,19 @@ const dateFormat = new Intl.DateTimeFormat("fr-FR", {
   month: "2-digit",
   year: "numeric",
 });
+
+const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** `24/10/2026 15:40`. */
+export function formatDateTime(time: number): string {
+  return dateTimeFormat.format(time).replace(",", "");
+}
 
 /** `15/03/2024`, or a dash when the date is unknown. */
 export function formatDate(playedAt: number | null): string {
@@ -116,4 +134,54 @@ function reasonText(error: PgnImportError): string {
 export function errorText(error: SourcedImportError): string {
   const game = labels.importErrors.game(error.index, error.fileName);
   return `${game} (${error.white} – ${error.black}) : ${reasonText(error)}`;
+}
+
+const apiLabels = labels.importModal.api;
+
+/**
+ * Progress of an API import: `Chess.com : archive 3 / 12`,
+ * `Lichess : 148 parties reçues`, or the archive search before the first.
+ */
+export function apiProgressText(
+  platform: ApiPlatform,
+  progress: ApiImportProgress | null,
+): string {
+  if (progress?.platform === "chesscom") {
+    return apiLabels.archive(progress.archive, progress.archives);
+  }
+  if (progress?.platform === "lichess") {
+    return apiLabels.received(progress.received);
+  }
+  return platform === "chesscom"
+    ? apiLabels.searchingArchives
+    : apiLabels.received(0);
+}
+
+export function rateLimitText(platform: ApiPlatform): string {
+  return apiLabels.rateLimitWait(labels.platforms[platform]);
+}
+
+/** Message of an import end other than success, null for success. */
+export function apiEndText(
+  platform: ApiPlatform,
+  end: ApiImportEnd,
+): string | null {
+  const name = labels.platforms[platform];
+  switch (end.kind) {
+    case "done":
+      return null;
+    case "cancelled":
+      return apiLabels.cancelled;
+    case "failed":
+      switch (end.error) {
+        case "userNotFound":
+          return apiLabels.errors.userNotFound(name);
+        case "rateLimited":
+          return apiLabels.errors.rateLimited(name);
+        case "http":
+          return apiLabels.errors.http(name);
+        case "network":
+          return apiLabels.errors.network;
+      }
+  }
 }

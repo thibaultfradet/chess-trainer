@@ -3,6 +3,7 @@ import {
   readMainline,
   importPgn,
   parseElo,
+  parseGame,
   parsePgnDate,
   parseResult,
   pgnGameId,
@@ -299,6 +300,33 @@ describe("importPgn", () => {
     const { games, errors } = await importPgn(fromFen, []);
     expect(errors).toEqual([]);
     expect(games).toHaveLength(1);
+  });
+});
+
+describe("parseGame", () => {
+  it("uses the imposed platform and id", async () => {
+    const parsed = await parseGame(GAME_3, ["emma"], {
+      platform: "lichess",
+      id: "lichess:abcdEFGH",
+    });
+    expect(parsed).toMatchObject({
+      ok: true,
+      game: { id: "lichess:abcdEFGH", platform: "lichess", userColor: "black" },
+    });
+  });
+
+  it("reports an invalid game and ignores an empty text", async () => {
+    const parsed = await parseGame(
+      `[White "X"]\n[Black "Y"]\n\n1. e4 e4 *`,
+      [],
+    );
+    expect(parsed).toMatchObject({
+      ok: false,
+      white: "X",
+      black: "Y",
+      reason: { kind: "illegalMove", ply: 1 },
+    });
+    expect(await parseGame("  ", [])).toBeNull();
   });
 });
 

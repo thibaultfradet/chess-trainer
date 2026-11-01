@@ -34,3 +34,13 @@
 .secondary:hover:not(:disabled) {
   background: var(--bg-elevated);
 }
+
+.tertiary {
+  padding-inline: 8px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.tertiary:hover:not(:disabled) {
+  color: var(--text);
+}

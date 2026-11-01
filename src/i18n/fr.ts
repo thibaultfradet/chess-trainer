@@ -62,6 +62,26 @@ export const fr = {
       import: "Importer",
       empty: "Aucune partie importée. Cliquez sur « Importer » pour commencer.",
       analyse: "Analyser",
+      showMore: "Afficher plus",
+      filters: {
+        label: "Filtres",
+        platform: "Plateforme",
+        timeClass: "Cadence",
+        result: "Résultat",
+        from: "Du",
+        to: "Au",
+        allPlatforms: "Toutes",
+        allTimeClasses: "Toutes",
+        allResults: "Tous",
+        outcomes: {
+          win: "Victoires",
+          draw: "Nulles",
+          loss: "Défaites",
+        },
+        reset: "Réinitialiser",
+        count: (count: number) => plural(count, "partie", "parties"),
+        noMatch: "Aucune partie ne correspond aux filtres.",
+      },
       columns: {
         date: "Date",
         platform: "Plateforme",
@@ -93,10 +113,40 @@ export const fr = {
           file: "Fichier PGN",
           api: "Chess.com / Lichess",
         },
-        comingSoon: "Bientôt disponible",
         pastePlaceholder: "Collez ici une ou plusieurs parties au format PGN",
         submit: "Importer",
         failed: "L'import a échoué.",
+        api: {
+          platform: "Plateforme",
+          username: "Pseudo",
+          period: "Période",
+          periods: {
+            "1m": "1 mois",
+            "3m": "3 mois",
+            "12m": "12 mois",
+            all: "Tout",
+          },
+          update: "Mettre à jour",
+          lastSync: (date: string) => `Dernière synchronisation : ${date}`,
+          cancel: "Annuler",
+          cancelled: "Import annulé.",
+          searchingArchives: "Chess.com : recherche des archives…",
+          archive: (current: number, total: number) =>
+            `Chess.com : archive ${current} / ${total}`,
+          received: (count: number) =>
+            `Lichess : ${plural(count, "partie reçue", "parties reçues")}`,
+          rateLimitWait: (platform: string) =>
+            `${platform} limite les requêtes : nouvel essai dans 60 s…`,
+          errors: {
+            userNotFound: (platform: string) =>
+              `Pseudo introuvable sur ${platform}.`,
+            rateLimited: (platform: string) =>
+              `${platform} limite toujours les requêtes : réessaie plus tard.`,
+            http: (platform: string) =>
+              `${platform} ne répond pas correctement : réessaie plus tard.`,
+            network: "Erreur réseau : vérifie ta connexion.",
+          },
+        },
       },
       summary: {
         imported: (count: number) =>

@@ -16,3 +16,8 @@
 .empty {
   color: var(--text-muted);
 }
+
+.more {
+  display: flex;
+  justify-content: center;
+}
