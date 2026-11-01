@@ -20,6 +20,21 @@
   border-left: 1px solid var(--border);
 }
 
+/* Grid layout: the 1 px gaps show the border color between the options. */
+.grid {
+  display: grid;
+  gap: 1px;
+  background: var(--border);
+}
+
+.grid .option {
+  background: var(--bg-panel);
+}
+
+.grid .option + .option {
+  border-left: none;
+}
+
 .option:hover:not([aria-checked="true"]) {
   background: var(--bg-elevated);
   color: var(--text);
