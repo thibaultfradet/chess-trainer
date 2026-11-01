@@ -190,6 +190,12 @@ export const fr = {
     play: {
       title: "Jouer",
       start: "Jouer",
+      setup: {
+        tier: "Niveau",
+        color: "Couleur",
+        timeControl: "Cadence",
+      },
+      moves: "Coups",
       tiers: {
         beginner: "Débutant",
         novice: "Novice",
@@ -220,12 +226,21 @@ export const fr = {
       undo: "Annuler le coup",
       resign: "Abandonner",
       flip: "Retourner l'échiquier",
+      showEval: "Afficher l'évaluation",
+      hideEval: "Masquer l'évaluation",
+      engineError:
+        "Le moteur a rencontré une erreur. La partie est interrompue.",
       resignConfirm: {
         title: "Abandonner la partie ?",
         confirm: "Abandonner",
         cancel: "Continuer",
       },
-      leaveConfirm: "Quitter la partie en cours ? Elle sera perdue.",
+      leaveConfirm: {
+        title: "Quitter la partie en cours ?",
+        text: "Elle sera perdue.",
+        confirm: "Quitter",
+        cancel: "Continuer",
+      },
       outcomes: {
         win: "Victoire",
         loss: "Défaite",
