@@ -1,0 +1,37 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  height: 100%;
+  min-height: 0;
+}
+
+.boardColumn {
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+}
+
+/* Narrower than the default modal; `.page` wins over its width. */
+.page .modal {
+  width: min(440px, calc(100vw - 48px));
+}
+
+.text {
+  margin: 0 0 20px;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

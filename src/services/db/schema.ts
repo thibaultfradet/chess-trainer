@@ -1,11 +1,14 @@
 // IndexedDB schema (Dexie), see docs/ARCHITECTURE.md "Schéma IndexedDB".
 import Dexie, { type EntityTable, type Table } from "dexie";
 import type { GameClassification } from "../../domain/classify.ts";
+import type { TimeControlId } from "../../domain/play/clock.ts";
+import type { BotTier } from "../../domain/play/tiers.ts";
 import type { PositionEval } from "../../domain/types.ts";
 
 export const DB_NAME = "chess-trainer";
 
-export type Platform = "pgn" | "chesscom" | "lichess";
+/** `bot`: a game played against the bot on the play page. */
+export type Platform = "pgn" | "chesscom" | "lichess" | "bot";
 
 export const TIME_CLASSES = [
   "bullet",
@@ -23,7 +26,10 @@ export type GameResult = "1-0" | "0-1" | "1/2-1/2" | "*";
 export type PlayerColor = "white" | "black";
 
 export interface GameRecord {
-  /** `platform:sourceId` for API imports, `pgn:<sha-256>` for manual imports. */
+  /**
+   * `platform:sourceId` for API imports, `pgn:<sha-256>` for manual imports,
+   * `bot:<uuid>` for games against the bot.
+   */
   id: string;
   platform: Platform;
   white: string;
@@ -39,6 +45,10 @@ export interface GameRecord {
   /** Color played by the user, null when no username matches. */
   userColor: PlayerColor | null;
   pgn: string;
+  /** Hints asked by the user, games against the bot only. */
+  hintsUsed?: number;
+  /** Moves taken back by the user, games against the bot only. */
+  undosUsed?: number;
 }
 
 /**
@@ -71,6 +81,17 @@ export interface SettingsMap {
    * epoch, by `platform:username` (lowercase username).
    */
   apiSyncs: Record<string, number>;
+  /** Last choices before a game against the bot (docs/UI.md §6). */
+  playSetup: PlaySetup;
+}
+
+/** Color chosen before a game against the bot. */
+export type PlayColorChoice = PlayerColor | "random";
+
+export interface PlaySetup {
+  tier: BotTier;
+  color: PlayColorChoice;
+  timeControl: TimeControlId;
 }
 
 export interface Usernames {

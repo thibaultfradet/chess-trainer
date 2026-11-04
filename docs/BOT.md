@@ -53,3 +53,48 @@ affiche sous la forme « ≈ 1600 ».
   figurent seulement dans le rapport.
 - **B4.** Bouton **Abandonner** (avec confirmation) ; pas de nulle par accord.
 - **B5.** Pas de personnage : palier + Elo approximatif uniquement.
+
+## Décisions (2026-10-24) : partie contre le bot (piste C)
+
+Recommandations appliquées par défaut, l'utilisateur étant absent : **à relire**.
+
+- **B6.** Paliers Intermédiaire à Maître (`UCI_LimitStrength`, `UCI_Elo`) :
+  `go movetime 1000`. Le niveau bridé choisit son coup à une profondeur fixe liée
+  à l'Elo : plus de temps ne change rien.
+- **B7.** Délai simulé : le coup du bot s'affiche à
+  `max(tirage uniforme 300–800 ms, durée de la recherche)`, compté depuis le
+  début de son tour. Sa pendule tourne pendant tout ce temps.
+- **B8.** Instance à pleine force : elle analyse chaque position à la
+  profondeur 16, y compris pendant la réflexion du bot. La barre suit la
+  recherche à chaque profondeur ; l'indice est le premier coup de la recherche
+  terminée sur une position où c'est ton tour. Les deux instances gardent
+  `Threads = cœurs − 1`.
+- **B9.** Erreur du moteur (chargement ou plantage) : la partie est interrompue
+  et n'est pas enregistrée. Message « Le moteur a rencontré une erreur. La partie
+  est interrompue. » et bouton « Nouvelle partie ».
+- **B10.** Pendules : celle des Blancs part au clic sur « Jouer ».
+- **B11.** « Annuler le coup » remet les pendules à leur valeur d'avant ton coup
+  annulé (temps consommé et incréments compris).
+- **B12.** Indices : un indice compte au 1er clic ; la flèche du 2e clic ne
+  recompte pas. Le bouton affiche le nombre d'indices demandés
+  (« Indice (0) » au départ).
+- **B13.** Clic sur « Indice » avant la fin du calcul : il est pris en compte, la
+  surbrillance apparaît dès la fin du calcul.
+- **B14.** 2e clic : flèche seule (la surbrillance disparaît). Le bouton est
+  ensuite désactivé jusqu'au coup suivant.
+- **B15.** Pas de compteur sur « Annuler le coup » : il ne figure que dans le
+  rapport (B3).
+- **B16.** Pas d'annulation après la fin de la partie.
+- **B17.** Nulle au temps (l'adversaire ne peut pas mater) : cause « au temps ».
+- **B18.** Une partie terminée sans aucun coup (abandon ou temps avant le
+  1er coup) n'est pas enregistrée : la modale n'offre que « Nouvelle partie ».
+- **B19.** Enregistrement : en-tête `Date` = date locale du début de la partie,
+  `playedAt` = début de la partie. Pas de `WhiteElo` / `BlackElo` (la liste
+  affiche « Stockfish (Club ≈ 1600) » sans Elo), ni `Site`, `Round` ou
+  `Termination`. Pseudo : Lichess, sinon Chess.com, sinon « Moi ».
+- **B20.** Cadence enregistrée : `TimeControl` « - » sans pendule (norme PGN),
+  avec une cadence « — » dans la liste ; sinon `180+2`, `300+0`, etc., et la
+  cadence calculée comme à l'import (3+2 et 5+0 Blitz, 10+0 et 15+10 Rapide,
+  30+0 Classique).
+- **B21.** L'enregistrement des pseudos (Réglages) ne recalcule pas la couleur
+  des parties contre le bot : elle est connue dès la partie.

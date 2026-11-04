@@ -14,6 +14,8 @@ interface SegmentedControlProps<V extends string | number> {
   labelledBy: string;
   /** Id of an element describing the group. */
   describedBy?: string;
+  /** Lays the options out on a full-width grid of this many columns. */
+  columns?: number;
 }
 
 /**
@@ -26,6 +28,7 @@ export function SegmentedControl<V extends string | number>({
   onChange,
   labelledBy,
   describedBy,
+  columns,
 }: SegmentedControlProps<V>) {
   const refs = useRef(new Map<V, HTMLButtonElement>());
 
@@ -53,7 +56,14 @@ export function SegmentedControl<V extends string | number>({
       role="radiogroup"
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      className={styles.group}
+      className={
+        columns === undefined ? styles.group : `${styles.group} ${styles.grid}`
+      }
+      style={
+        columns === undefined
+          ? undefined
+          : { gridTemplateColumns: `repeat(${columns}, 1fr)` }
+      }
       onKeyDown={handleKeyDown}
     >
       {options.map((option) => {

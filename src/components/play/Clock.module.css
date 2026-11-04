@@ -1,0 +1,24 @@
+.clock {
+  display: inline-block;
+  min-width: 84px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: right;
+}
+
+.running {
+  background: var(--eval-white);
+  color: var(--bg);
+}
+
+/* After .running: a clock under 10 s is red whether it runs or not. */
+.low {
+  background: var(--result-loss);
+  color: #ffffff;
+}

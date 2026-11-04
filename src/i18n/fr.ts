@@ -93,6 +93,7 @@ export const fr = {
         pgn: "PGN",
         chesscom: "Chess.com",
         lichess: "Lichess",
+        bot: "Bot",
       },
       timeClasses: {
         bullet: "Bullet",
@@ -192,6 +193,9 @@ export const fr = {
         },
         graph: "Graphique d'évaluation",
         review: "Revoir les coups",
+        /** Under the accuracy tiles, games against the bot only. */
+        assistance: (hints: number, undos: number) =>
+          `Indices : ${hints} · Annulations : ${undos}`,
       },
       card: {
         start: "Position de départ",
@@ -233,7 +237,83 @@ export const fr = {
         flip: "Retourner l'échiquier",
       },
     },
-    play: { title: "Jouer" },
+    play: {
+      title: "Jouer",
+      start: "Jouer",
+      setup: {
+        tier: "Niveau",
+        color: "Couleur",
+        timeControl: "Cadence",
+      },
+      moves: "Coups",
+      tiers: {
+        beginner: "Débutant",
+        novice: "Novice",
+        amateur: "Amateur",
+        intermediate: "Intermédiaire",
+        club: "Club",
+        advanced: "Confirmé",
+        expert: "Expert",
+        master: "Maître",
+        maximum: "Maximum",
+      },
+      /** `Club · ≈ 1600`, in the list of tiers. */
+      tierOption: (tier: string, elo: number) => `${tier} · ≈ ${elo}`,
+      colors: {
+        white: "Blancs",
+        random: "Aléatoire",
+        black: "Noirs",
+      },
+      timeControls: {
+        none: "Sans pendule",
+        "3+2": "3+2",
+        "5+0": "5+0",
+        "10+0": "10+0",
+        "15+10": "15+10",
+        "30+0": "30+0",
+      },
+      hint: (count: number) => `Indice (${count})`,
+      undo: "Annuler le coup",
+      resign: "Abandonner",
+      flip: "Retourner l'échiquier",
+      showEval: "Afficher l'évaluation",
+      hideEval: "Masquer l'évaluation",
+      engineError:
+        "Le moteur a rencontré une erreur. La partie est interrompue.",
+      resignConfirm: {
+        title: "Abandonner la partie ?",
+        confirm: "Abandonner",
+        cancel: "Continuer",
+      },
+      leaveConfirm: {
+        title: "Quitter la partie en cours ?",
+        text: "Elle sera perdue.",
+        confirm: "Quitter",
+        cancel: "Continuer",
+      },
+      outcomes: {
+        win: "Victoire",
+        loss: "Défaite",
+        draw: "Nulle",
+      },
+      causes: {
+        checkmate: "par mat",
+        timeout: "au temps",
+        resignation: "par abandon",
+        stalemate: "par pat",
+        repetition: "par répétition",
+        fiftyMoves: "règle des 50 coups",
+        insufficientMaterial: "matériel insuffisant",
+      },
+      viewReport: "Voir le rapport d'analyse",
+      newGame: "Nouvelle partie",
+      /** Stored game against the bot (PGN headers). */
+      record: {
+        event: "Partie contre le bot",
+        me: "Moi",
+        bot: (tier: string, elo: number) => `Stockfish (${tier} ≈ ${elo})`,
+      },
+    },
     settings: {
       title: "Réglages",
       usernames: {

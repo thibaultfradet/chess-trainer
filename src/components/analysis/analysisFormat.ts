@@ -2,7 +2,7 @@
 import type { Classification } from "../../domain/types.ts";
 import { CLASSIFICATION_DISPLAY_ORDER } from "../../icons/classificationColors.ts";
 import { fr } from "../../i18n/fr.ts";
-import type { AnalysisRecord } from "../../services/db/schema.ts";
+import type { AnalysisRecord, GameRecord } from "../../services/db/schema.ts";
 
 const accuracyFormat = new Intl.NumberFormat("fr-FR", {
   minimumFractionDigits: 1,
@@ -28,4 +28,18 @@ export function countRows(analysis: AnalysisRecord): CountRow[] {
     white: white.counts[classification],
     black: black.counts[classification],
   }));
+}
+
+/**
+ * « Indices : 2 · Annulations : 1 » for a game against the bot, null for
+ * the other games.
+ */
+export function assistanceText(game: GameRecord): string | null {
+  if (game.platform !== "bot") {
+    return null;
+  }
+  return fr.pages.analysis.report.assistance(
+    game.hintsUsed ?? 0,
+    game.undosUsed ?? 0,
+  );
 }

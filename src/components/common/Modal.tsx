@@ -8,11 +8,22 @@ interface ModalProps {
   title: string;
   /** Called on « Fermer » and on Escape. */
   onClose: () => void;
+  /** Hides « Fermer », for confirmations: Escape still closes. */
+  hideClose?: boolean;
+  /** Class of the dialog, for its width. */
+  className?: string;
   children: ReactNode;
 }
 
 /** Modal dialog built on the native `<dialog>` element. */
-export function Modal({ open, title, onClose, children }: ModalProps) {
+export function Modal({
+  open,
+  title,
+  onClose,
+  hideClose = false,
+  className,
+  children,
+}: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -31,7 +42,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={[styles.dialog, className].filter(Boolean).join(" ")}
       aria-labelledby={titleId}
       onClose={onClose}
     >
@@ -39,9 +50,11 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
         <h2 id={titleId} className={styles.title}>
           {title}
         </h2>
-        <Button variant="secondary" onClick={onClose}>
-          {fr.common.close}
-        </Button>
+        {!hideClose && (
+          <Button variant="secondary" onClick={onClose}>
+            {fr.common.close}
+          </Button>
+        )}
       </header>
       <div className={styles.body}>{children}</div>
     </dialog>

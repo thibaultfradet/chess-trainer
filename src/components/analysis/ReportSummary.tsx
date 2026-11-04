@@ -15,16 +15,20 @@ export interface ReportSummaryProps {
   analysis: AnalysisRecord;
   /** Usernames of the players. */
   players: Record<Color, string>;
+  /** « Indices : N · Annulations : N », games against the bot only. */
+  assistance?: string | null;
   /** The evaluation graph. */
   graph: ReactNode;
   onReview(): void;
 }
 
 // "Rapport" tab of the analysis page, docs/UI.md §4 and decisions R5 to R7:
-// opening, accuracy tiles heading the counters table, graph, review button.
+// opening, accuracy tiles heading the counters table (with the hints and
+// undos of a game against the bot), graph, review button.
 export function ReportSummary({
   analysis,
   players,
+  assistance = null,
   graph,
   onReview,
 }: ReportSummaryProps) {
@@ -64,6 +68,14 @@ export function ReportSummary({
               </th>
             ))}
           </tr>
+          {assistance !== null && (
+            <tr>
+              <td />
+              <td colSpan={2} className={styles.assistance}>
+                {assistance}
+              </td>
+            </tr>
+          )}
         </thead>
         <tbody>
           {countRows(analysis).map(({ classification, white, black }) => (
