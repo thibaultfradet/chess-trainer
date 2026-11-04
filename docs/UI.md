@@ -301,3 +301,20 @@ Recommandations appliquées par défaut, l'utilisateur étant absent : **à reli
   (principal) et « Continuer ». Rechargement ou fermeture de l'onglet : boîte
   native du navigateur (texte non personnalisable). La partie et les pendules
   continuent derrière ces modales.
+- **J14.** Choix faits à l'implémentation, au plus cohérent avec l'existant :
+  - couleur aussi en `SegmentedControl` pleine largeur (grille de 3), aligné
+    sur la cadence ;
+  - réglages enregistrés à chaque changement, comme la profondeur d'analyse ;
+  - dernier coup surligné dans la liste (`--bg-elevated`), comme le coup
+    courant de la page Analyse ;
+  - modales de la page Jouer larges de 440 px (option `className` de
+    `Modal`), boutons alignés à droite, « Abandonner » / « Quitter » avant
+    « Continuer » ;
+  - résultat dans le panneau : titre 18 px gras, cause en `--text-muted`,
+    boutons empilés pleine largeur ;
+  - « Voir le rapport d'analyse » désactivé jusqu'à l'enregistrement de la
+    partie (quelques millisecondes ; il le reste si l'enregistrement échoue) ;
+  - après un mat ou un pat, la barre (si l'œil est actif) montre le résultat
+    comme sur la page Analyse (R17) ;
+  - Rapport : ligne « Indices : N · Annulations : N » centrée sous les tuiles,
+    en 12 px `--text-muted`.

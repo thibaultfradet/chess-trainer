@@ -96,3 +96,5 @@ Recommandations appliquées par défaut, l'utilisateur étant absent : **à reli
   avec une cadence « — » dans la liste ; sinon `180+2`, `300+0`, etc., et la
   cadence calculée comme à l'import (3+2 et 5+0 Blitz, 10+0 et 15+10 Rapide,
   30+0 Classique).
+- **B21.** L'enregistrement des pseudos (Réglages) ne recalcule pas la couleur
+  des parties contre le bot : elle est connue dès la partie.
