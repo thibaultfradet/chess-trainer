@@ -298,6 +298,9 @@ Options recommandées appliquées en l'absence de l'utilisateur, à relire.
   `resultat=victoire|nulle|defaite`, `du=AAAA-MM-JJ`, `au=AAAA-MM-JJ` ;
   valeurs invalides ignorées ; mise à jour en `replace` (pas d'entrée
   d'historique).
+- **I12.** Fusion avec la piste C (2026-10-24, à relire) : le filtre
+  « Plateforme » propose aussi « Bot » (en dernier, après « PGN ») pour les
+  parties contre le bot, avec `plateforme=bot` dans l'URL.
 - **I8.** Nouvelle variante de bouton **tertiaire** : sans bordure ni fond,
   texte `--text-muted`, `--text` au survol. « Réinitialiser » est désactivé
   sans filtre actif.
