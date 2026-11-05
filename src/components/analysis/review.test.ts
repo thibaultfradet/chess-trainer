@@ -5,7 +5,6 @@ import { CLASSIFICATIONS, type Classification } from "../../domain/types.ts";
 import { gamePositions } from "../../services/analysis/analyzeGame.ts";
 import type { RetryState } from "../../stores/analysisStore.ts";
 import {
-  bestMoveText,
   boardView,
   gameMoves,
   isRetryable,
@@ -155,22 +154,13 @@ describe("movePhrase", () => {
   });
 });
 
-describe("isRetryable and bestMoveText", () => {
+describe("isRetryable", () => {
   const retryable = ["inaccuracy", "mistake", "blunder", "miss"];
 
-  it("start from the Inaccuracy", () => {
+  it("starts from the Inaccuracy", () => {
     expect(CLASSIFICATIONS.filter(isRetryable).sort()).toEqual(
       [...retryable].sort(),
     );
-  });
-
-  it("give the best move from the Inaccuracy on", () => {
-    for (const c of CLASSIFICATIONS) {
-      expect(bestMoveText(c, "Fxf7+")).toBe(
-        retryable.includes(c) ? "Le meilleur coup était Fxf7+." : null,
-      );
-    }
-    expect(bestMoveText("blunder", undefined)).toBeNull();
   });
 });
 

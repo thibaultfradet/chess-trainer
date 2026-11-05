@@ -1,0 +1,13 @@
+.coach {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.text {
+  white-space: pre-line;
+}
+
+.muted {
+  color: var(--text-muted);
+}

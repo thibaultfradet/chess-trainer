@@ -1,11 +1,12 @@
 import type { Classification } from "../../domain/types.ts";
 import { fr } from "../../i18n/fr.ts";
 import { ClassificationIcon } from "../../icons/ClassificationIcon.tsx";
+import { isCoached } from "../../services/coach/prompt.ts";
 import type { Preview } from "../../stores/analysisStore.ts";
 import { Button } from "../common/Button.tsx";
+import { CoachText } from "./CoachText.tsx";
 import styles from "./MoveCard.module.css";
 import {
-  bestMoveText,
   isRetryable,
   movePhrase,
   type GameMove,
@@ -29,8 +30,8 @@ export interface MoveCardProps {
   onShowBest(): void;
 }
 
-// Card of the current move, docs/UI.md §4 and decisions R9 to R12: icon and
-// sentence, template text, clickable principal variation, retry buttons.
+// Card of the current move, docs/UI.md §4 and decisions R9 to R12, K1: icon
+// and sentence, coach text, clickable principal variation, retry buttons.
 export function MoveCard({
   move,
   classification,
@@ -49,7 +50,6 @@ export function MoveCard({
       </div>
     );
   }
-  const text = bestMoveText(classification, line[0]?.san);
   const highlighted =
     preview?.kind === "line"
       ? preview.index
@@ -62,7 +62,7 @@ export function MoveCard({
         <ClassificationIcon classification={classification} />
         {movePhrase(classification, move.san, opening)}
       </p>
-      {text !== null && <p>{text}</p>}
+      {isCoached(classification) && <CoachText ply={move.ply} />}
       {line.length > 0 && (
         <p className={styles.line}>
           <span className={styles.lineLabel}>{labels.line}</span>
