@@ -181,3 +181,6 @@ Repli (§5) :
   Brillant : « Un vrai sacrifice, qui tient : bravo ! » ; Excellent : « C'était
   le seul bon coup : bien vu ! ». « Il permet » (proposition) devient « Ton coup
   permet », pour ne pas le confondre avec le meilleur coup.
+- **C26.** Les astérisques de mise en forme Markdown que le modèle ajoute
+  (`**Cxe5**`) sont retirés de la réponse affichée et mise en cache : la carte
+  du coup ne rend pas le Markdown.
