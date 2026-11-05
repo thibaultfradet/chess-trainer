@@ -107,8 +107,9 @@ async function request(path: string, init: RequestInit): Promise<Response> {
  * (docs/UI.md decision K6).
  */
 export async function listModels(signal?: AbortSignal): Promise<string[]> {
+  const timeout = AbortSignal.timeout(AVAILABILITY_TIMEOUT_MS);
   const response = await request("/api/tags", {
-    signal: signal ?? AbortSignal.timeout(AVAILABILITY_TIMEOUT_MS),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   const body = (await response.json()) as { models?: { name: string }[] };
   return (body.models ?? [])
