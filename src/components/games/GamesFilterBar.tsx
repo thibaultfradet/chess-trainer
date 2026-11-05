@@ -17,7 +17,7 @@ import styles from "./GamesFilterBar.module.css";
 const labels = fr.pages.games;
 const filterLabels = labels.filters;
 
-const PLATFORMS: readonly Platform[] = ["chesscom", "lichess", "pgn"];
+const PLATFORMS: readonly Platform[] = ["chesscom", "lichess", "pgn", "bot"];
 const OUTCOMES: readonly Outcome[] = ["win", "draw", "loss"];
 
 /** Empty select value standing for « Toutes » / « Tous ». */

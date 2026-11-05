@@ -120,6 +120,13 @@ describe("filter query parameters", () => {
     expect(filterParams(NO_FILTERS).toString()).toBe("");
   });
 
+  it("maps games against the bot to their own platform value", () => {
+    const values = filters({ platform: "bot" });
+    const params = filterParams(values);
+    expect(params.toString()).toBe("plateforme=bot");
+    expect(parseFilterParams(params)).toEqual(values);
+  });
+
   it("ignores unknown or invalid values", () => {
     const params = new URLSearchParams(
       "plateforme=fide&cadence=blitz&resultat=gain&du=2024-13-01&au=hier&x=1",

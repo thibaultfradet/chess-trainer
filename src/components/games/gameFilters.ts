@@ -121,6 +121,7 @@ const PLATFORM_VALUES: Record<Platform, string> = {
   chesscom: "chesscom",
   lichess: "lichess",
   pgn: "pgn",
+  bot: "bot",
 };
 
 const TIME_CLASS_VALUES: Record<TimeClass, string> = {
