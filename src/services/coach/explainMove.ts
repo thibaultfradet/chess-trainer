@@ -38,6 +38,14 @@ export interface CoachUpdate {
   notice: CoachNotice | null;
 }
 
+/**
+ * The answer as shown and cached: without the Markdown emphasis the model
+ * may add (`**Cxe5**`), which is not rendered (decision C26).
+ */
+export function plainAnswer(text: string): string {
+  return text.replace(/\*+/g, "").trim();
+}
+
 export interface ExplainMoveRequest {
   gameId: string;
   /** Position after the move: 1 for the first move. */
@@ -231,8 +239,12 @@ export async function explainMove(
         fallback("simplified");
         return;
       }
-      if (text.trim() !== "") {
-        onUpdate({ status: "streaming", text: text.trim(), notice: null });
+      if (plainAnswer(text) !== "") {
+        onUpdate({
+          status: "streaming",
+          text: plainAnswer(text),
+          notice: null,
+        });
       }
     }
   } catch {
@@ -242,11 +254,11 @@ export async function explainMove(
     return;
   }
 
-  if (!isValidAnswer(text, allowed)) {
+  const answer = plainAnswer(text);
+  if (!isValidAnswer(answer, allowed)) {
     fallback("simplified");
     return;
   }
-  const answer = text.trim();
   await deps.coachTexts.put({ gameId, ply, model, text: answer });
   onUpdate({ status: "done", text: answer, notice: null });
 }

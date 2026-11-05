@@ -18,6 +18,7 @@ import { ChessTrainerDb } from "../db/schema.ts";
 import {
   explainMove,
   findIgnoredThreat,
+  plainAnswer,
   type CoachUpdate,
   type ExplainMoveDeps,
 } from "./explainMove.ts";
@@ -267,6 +268,18 @@ describe("explainMove", () => {
   it("rejects an invented move at the very end", async () => {
     deps.streamChat = () => chunksOf(["Il fallait jouer ", "Tb1."]);
     expect((await explain()).at(-1)?.notice).toBe("simplified");
+  });
+
+  it("drops the Markdown emphasis of the answer", async () => {
+    deps.streamChat = () => chunksOf(["**Rd2** ", "permet **Cb3+**."]);
+    expect((await explain()).at(-1)).toEqual({
+      status: "done",
+      text: "Rd2 permet Cb3+.",
+      notice: null,
+    });
+    expect(plainAnswer("  *Ta4* était **meilleur**. ")).toBe(
+      "Ta4 était meilleur.",
+    );
   });
 
   it("rejects an empty answer", async () => {
