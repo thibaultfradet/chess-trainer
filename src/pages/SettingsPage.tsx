@@ -1,5 +1,12 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import { useOllamaModels, type OllamaModels } from "../app/useOllamaModels.ts";
 import { Button } from "../components/common/Button.tsx";
 import { SegmentedControl } from "../components/common/SegmentedControl.tsx";
 import { fr } from "../i18n/fr.ts";
@@ -7,6 +14,7 @@ import {
   ANALYSIS_DEPTHS,
   DEFAULT_ANALYSIS_DEPTH,
 } from "../services/analysis/analyzeGame.ts";
+import { coachModel } from "../services/coach/ollamaClient.ts";
 import type { Usernames } from "../services/db/schema.ts";
 import { settingsRepo } from "../services/db/settingsRepo.ts";
 import { loadUsernames, saveUsernames } from "../services/import/usernames.ts";
@@ -35,7 +43,7 @@ function useSavedNotice() {
   return [saved, setSaved] as const;
 }
 
-// Settings page, docs/UI.md §7: usernames and analysis depth for now.
+// Settings page, docs/UI.md §7: usernames, analysis depth and coach model.
 export function SettingsPage() {
   const usernames = useLiveQuery(() => loadUsernames(), []);
   const depth = useLiveQuery(
@@ -43,13 +51,85 @@ export function SettingsPage() {
       (await settingsRepo.get("analysisDepth")) ?? DEFAULT_ANALYSIS_DEPTH,
     [],
   );
+  // Wrapped: undefined while loading, `{ model: undefined }` when unset.
+  const savedModel = useLiveQuery(
+    async () => ({ model: await settingsRepo.get("coachModel") }),
+    [],
+  );
+  const ollama = useOllamaModels();
 
   return (
     <div className={styles.page}>
       <h1>{labels.title}</h1>
       {usernames !== undefined && <UsernamesForm initial={usernames} />}
       {depth !== undefined && <AnalysisSettings depth={depth} />}
+      {ollama !== undefined && savedModel !== undefined && (
+        <CoachSettings ollama={ollama} savedModel={savedModel.model} />
+      )}
     </div>
+  );
+}
+
+// Coach section, docs/UI.md decisions K6 to K8: Ollama status, then the
+// model list, saved on change.
+function CoachSettings({
+  ollama,
+  savedModel,
+}: {
+  ollama: OllamaModels;
+  savedModel: string | undefined;
+}) {
+  const [saved, setSaved] = useSavedNotice();
+  const selectId = useId();
+  const model = coachModel(savedModel, ollama.models);
+
+  const handleChange = async (event: ChangeEvent<HTMLSelectElement>) => {
+    setSaved(false);
+    await settingsRepo.set("coachModel", event.target.value);
+    setSaved(true);
+  };
+
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.sectionTitle}>{labels.coach.title}</h2>
+      <p className={styles.status} role="status">
+        <span
+          className={
+            ollama.online ? `${styles.dot} ${styles.online}` : styles.dot
+          }
+          aria-hidden="true"
+        />
+        {ollama.online ? fr.coachStatus.online : fr.coachStatus.offline}
+      </p>
+      {ollama.online && model === null && (
+        <p>
+          {labels.coach.noModel.before}
+          <code>{labels.coach.noModel.command}</code>
+          {labels.coach.noModel.after}
+        </p>
+      )}
+      {ollama.online && model !== null && (
+        <div className={`${styles.form} ${styles.wide}`}>
+          <label htmlFor={selectId}>{labels.coach.model}</label>
+          <div className={styles.actions}>
+            <select
+              id={selectId}
+              value={model}
+              onChange={(event) => void handleChange(event)}
+            >
+              {ollama.models.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <span className={styles.saved} role="status">
+              {saved ? labels.coach.saved : ""}
+            </span>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 
