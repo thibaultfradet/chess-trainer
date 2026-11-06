@@ -42,3 +42,14 @@ textarea {
   outline: 2px solid var(--accent-hover);
   outline-offset: 2px;
 }
+
+/* docs/UI.md decision F5: no transition nor animation at all. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

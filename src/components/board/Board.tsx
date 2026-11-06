@@ -15,6 +15,7 @@ import { parsePosition, toStandardUci } from "../../domain/position.ts";
 import type { Classification } from "../../domain/types.ts";
 import { fr } from "../../i18n/fr.ts";
 import { ClassificationIcon } from "../../icons/ClassificationIcon.tsx";
+import { useReducedMotion } from "../common/useReducedMotion.ts";
 import styles from "./Board.module.css";
 import "./boardTheme.css";
 
@@ -176,6 +177,12 @@ export function Board(props: BoardProps) {
       apiRef.current = null;
     };
   }, [emitMove]);
+
+  // No piece animation under reduced motion (docs/UI.md decision F5).
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    apiRef.current?.set({ animation: { enabled: !reducedMotion } });
+  }, [reducedMotion]);
 
   useEffect(() => {
     apiRef.current?.set(boardConfig(props));
