@@ -85,6 +85,8 @@ export interface SettingsMap {
   playSetup: PlaySetup;
   /** Ollama model of the coach (docs/COACH.md §6). */
   coachModel: string;
+  /** Move sounds on or off (docs/UI.md decision F2). */
+  soundEnabled: boolean;
 }
 
 /** Color chosen before a game against the bot. */
