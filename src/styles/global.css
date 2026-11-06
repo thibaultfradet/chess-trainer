@@ -35,3 +35,10 @@ textarea {
   font: inherit;
   color: inherit;
 }
+
+/* Keyboard focus, docs/UI.md decision F3. Components clipped by their
+   container draw it inside with a negative offset. */
+:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+}

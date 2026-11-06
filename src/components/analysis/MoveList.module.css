@@ -38,6 +38,11 @@
   background: color-mix(in srgb, var(--bg-elevated) 50%, transparent);
 }
 
+/* Inside the scrolling list: the focus ring is drawn within the move. */
+.move:focus-visible {
+  outline-offset: -2px;
+}
+
 .current,
 .current:hover {
   background: var(--bg-elevated);

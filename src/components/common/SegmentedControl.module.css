@@ -44,3 +44,14 @@
   background: var(--accent);
   color: #ffffff;
 }
+
+/* The focused option is the checked one (green), and the group clips its
+   options: the focus ring goes around the whole group. */
+.option:focus-visible {
+  outline: none;
+}
+
+.group:has(.option:focus-visible) {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+}

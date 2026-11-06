@@ -24,7 +24,9 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: 16px;
+  /* Room for the focus ring of the full-width elements. */
+  margin-inline: -4px;
+  padding: 0 4px 16px;
 }
 
 .moves {
