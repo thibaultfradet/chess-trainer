@@ -12,6 +12,28 @@
   background: rgba(0, 0, 0, 0.6);
 }
 
+/* Opening only, docs/UI.md decision F4: fade in and rise by 8 px. */
+.dialog[open] {
+  animation: dialog-in 200ms ease;
+}
+
+.dialog[open]::backdrop {
+  animation: backdrop-in 200ms ease;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .header {
   display: flex;
   align-items: center;

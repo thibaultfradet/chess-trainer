@@ -32,6 +32,10 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+  transition:
+    color var(--transition),
+    background-color var(--transition),
+    border-color var(--transition);
 }
 
 .move:hover {

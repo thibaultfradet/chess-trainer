@@ -17,6 +17,10 @@
   font-weight: 600;
 }
 
+.table tbody tr {
+  transition: background-color var(--transition);
+}
+
 .table tbody tr:hover {
   background: var(--bg-elevated);
 }

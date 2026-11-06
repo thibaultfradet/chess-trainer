@@ -61,6 +61,10 @@
   font-size: 1.5em;
   font-weight: 700;
   cursor: pointer;
+  transition:
+    color var(--transition),
+    background-color var(--transition),
+    border-color var(--transition);
 }
 
 .promotionChoice:hover,

@@ -73,6 +73,10 @@
   background: var(--bg-elevated);
   color: var(--text);
   cursor: pointer;
+  transition:
+    color var(--transition),
+    background-color var(--transition),
+    border-color var(--transition);
 }
 
 .iconButton:hover {

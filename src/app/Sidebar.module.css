@@ -28,6 +28,10 @@
   color: var(--text-muted);
   font-weight: 600;
   text-decoration: none;
+  transition:
+    color var(--transition),
+    background-color var(--transition),
+    border-color var(--transition);
 }
 
 .link:hover {

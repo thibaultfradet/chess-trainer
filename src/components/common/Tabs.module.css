@@ -17,6 +17,10 @@
   color: var(--text-muted);
   font-weight: 600;
   cursor: pointer;
+  transition:
+    color var(--transition),
+    background-color var(--transition),
+    border-color var(--transition);
 }
 
 .tab:hover:not(:disabled) {
