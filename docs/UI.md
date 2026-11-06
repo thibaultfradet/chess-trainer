@@ -403,3 +403,28 @@ Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
   utilisé (qwen3:8b, sinon le premier par ordre alphabétique), sans message.
 - **K8.** État et liste des modèles rafraîchis à l'ouverture de la page, puis
   toutes les 30 s.
+
+## Décisions (2026-10-24) : réglages et finitions (phase 4)
+
+Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
+
+- **F1.** Réglages : une seule convention, l'enregistrement immédiat. Les pseudos
+  s'enregistrent à la sortie du champ (ou sur Entrée) si la valeur a changé, avec
+  la confirmation « Pseudos enregistrés » ; le bouton « Enregistrer » de U8 est
+  retiré.
+- **F2.** Section « Sons » en dernier : interrupteur « Sons activés » (composant
+  commun `Switch`, `role="switch"`, piste de 36 × 20 px, `--accent` activé,
+  `--border` désactivé, pastille blanche), activé par défaut (réglage
+  `soundEnabled`), confirmation « Réglage enregistré ».
+- **F3.** Focus clavier : règle globale `:focus-visible`, contour de 2 px
+  `--accent-hover` décalé de 2 px ; rentré (décalage négatif) dans les boutons
+  segmentés, les onglets et les listes qui défilent, pour ne pas être coupé.
+- **F4.** Transitions : token `--transition` (150 ms `ease`) sur la couleur, le
+  fond et la bordure des éléments interactifs (boutons, liens, onglets, options,
+  lignes de liste). Modales : fondu et montée de 8 px en 200 ms à l'ouverture.
+  Pas d'animation du contenu au changement d'onglet.
+- **F5.** `prefers-reduced-motion: reduce` coupe toutes les transitions et
+  animations CSS (barre d'évaluation et modales comprises) et l'animation des
+  pièces de chessground.
+- **F6.** « Sans pendule » sur deux lignes à 1024 px (page Jouer) : laissé tel
+  quel (pas de débordement).
