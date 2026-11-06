@@ -51,6 +51,11 @@
   color: var(--accent);
 }
 
+/* Keeps the line of a notice shown alone, so the page does not jump. */
+.line {
+  min-height: 1lh;
+}
+
 .hint {
   grid-column: 2;
   margin: 0;

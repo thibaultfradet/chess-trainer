@@ -2,13 +2,14 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   useEffect,
   useId,
+  useRef,
   useState,
   type ChangeEvent,
-  type FormEvent,
+  type KeyboardEvent,
 } from "react";
 import { useOllamaModels, type OllamaModels } from "../app/useOllamaModels.ts";
-import { Button } from "../components/common/Button.tsx";
 import { SegmentedControl } from "../components/common/SegmentedControl.tsx";
+import { Switch } from "../components/common/Switch.tsx";
 import { fr } from "../i18n/fr.ts";
 import {
   ANALYSIS_DEPTHS,
@@ -17,7 +18,12 @@ import {
 import { coachModel } from "../services/coach/ollamaClient.ts";
 import type { Usernames } from "../services/db/schema.ts";
 import { settingsRepo } from "../services/db/settingsRepo.ts";
-import { loadUsernames, saveUsernames } from "../services/import/usernames.ts";
+import {
+  loadUsernames,
+  sameUsernames,
+  saveUsernames,
+} from "../services/import/usernames.ts";
+import { DEFAULT_SOUND_ENABLED } from "../services/sound/soundSettings.ts";
 import styles from "./SettingsPage.module.css";
 
 const labels = fr.pages.settings;
@@ -43,7 +49,8 @@ function useSavedNotice() {
   return [saved, setSaved] as const;
 }
 
-// Settings page, docs/UI.md §7: usernames, analysis depth and coach model.
+// Settings page, docs/UI.md §7: usernames, analysis depth, coach model and
+// sounds. Every setting is saved as soon as it changes (decision F1).
 export function SettingsPage() {
   const usernames = useLiveQuery(() => loadUsernames(), []);
   const depth = useLiveQuery(
@@ -57,6 +64,11 @@ export function SettingsPage() {
     [],
   );
   const ollama = useOllamaModels();
+  const soundEnabled = useLiveQuery(
+    async () =>
+      (await settingsRepo.get("soundEnabled")) ?? DEFAULT_SOUND_ENABLED,
+    [],
+  );
 
   return (
     <div className={styles.page}>
@@ -66,6 +78,7 @@ export function SettingsPage() {
       {ollama !== undefined && savedModel !== undefined && (
         <CoachSettings ollama={ollama} savedModel={savedModel.model} />
       )}
+      {soundEnabled !== undefined && <SoundSettings enabled={soundEnabled} />}
     </div>
   );
 }
@@ -171,33 +184,51 @@ function AnalysisSettings({ depth }: { depth: number }) {
   );
 }
 
+// Usernames are saved when a field loses focus or on Enter, if they changed
+// (decision F1).
 function UsernamesForm({ initial }: { initial: Usernames }) {
   const [values, setValues] = useState(initial);
-  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useSavedNotice();
+  const lastSaved = useRef(initial);
   const chesscomId = useId();
   const lichessId = useId();
 
   const update = (key: keyof Usernames, value: string) => {
     setValues((current) => ({ ...current, [key]: value }));
-    setSaved(false);
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSaving(true);
+  const save = async () => {
+    if (sameUsernames(values, lastSaved.current)) {
+      return;
+    }
+    setSaved(false);
+    // Set before the save, so that a blur during it does not save again.
+    const previous = lastSaved.current;
+    lastSaved.current = values;
+    let cleaned: Usernames;
     try {
-      setValues(await saveUsernames(values));
-      setSaved(true);
-    } finally {
-      setSaving(false);
+      cleaned = await saveUsernames(values);
+    } catch (error) {
+      lastSaved.current = previous;
+      throw error;
+    }
+    lastSaved.current = cleaned;
+    setValues((current) =>
+      sameUsernames(current, cleaned) ? cleaned : current,
+    );
+    setSaved(true);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      void save();
     }
   };
 
   return (
     <section className={styles.section}>
       <h2 className={styles.sectionTitle}>{labels.usernames.title}</h2>
-      <form className={styles.form} onSubmit={handleSubmit}>
+      <div className={styles.form}>
         <label htmlFor={chesscomId}>{labels.usernames.chesscom}</label>
         <input
           id={chesscomId}
@@ -206,6 +237,8 @@ function UsernamesForm({ initial }: { initial: Usernames }) {
           spellCheck={false}
           value={values.chesscom}
           onChange={(event) => update("chesscom", event.target.value)}
+          onBlur={() => void save()}
+          onKeyDown={handleKeyDown}
         />
         <label htmlFor={lichessId}>{labels.usernames.lichess}</label>
         <input
@@ -215,16 +248,48 @@ function UsernamesForm({ initial }: { initial: Usernames }) {
           spellCheck={false}
           value={values.lichess}
           onChange={(event) => update("lichess", event.target.value)}
+          onBlur={() => void save()}
+          onKeyDown={handleKeyDown}
         />
         <div className={styles.actions}>
-          <Button type="submit" disabled={saving}>
-            {labels.usernames.save}
-          </Button>
-          <span className={styles.saved} role="status">
+          <span className={`${styles.saved} ${styles.line}`} role="status">
             {saved ? labels.usernames.saved : ""}
           </span>
         </div>
-      </form>
+      </div>
+    </section>
+  );
+}
+
+// Sounds section, docs/UI.md decision F2.
+function SoundSettings({ enabled }: { enabled: boolean }) {
+  const [saved, setSaved] = useSavedNotice();
+  const labelId = useId();
+
+  const handleChange = async (value: boolean) => {
+    setSaved(false);
+    await settingsRepo.set("soundEnabled", value);
+    setSaved(true);
+  };
+
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.sectionTitle}>{labels.sounds.title}</h2>
+      <div className={`${styles.form} ${styles.wide}`}>
+        <span id={labelId} className={styles.label}>
+          {labels.sounds.enabled}
+        </span>
+        <div className={styles.actions}>
+          <Switch
+            checked={enabled}
+            onChange={(value) => void handleChange(value)}
+            labelledBy={labelId}
+          />
+          <span className={styles.saved} role="status">
+            {saved ? labels.sounds.saved : ""}
+          </span>
+        </div>
+      </div>
     </section>
   );
 }

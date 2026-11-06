@@ -408,7 +408,6 @@ export const fr = {
         title: "Mes pseudos",
         chesscom: "Pseudo Chess.com",
         lichess: "Pseudo Lichess",
-        save: "Enregistrer",
         saved: "Pseudos enregistrés",
       },
       analysis: {
@@ -428,6 +427,11 @@ export const fr = {
           command: "ollama pull qwen3:8b",
           after: ".",
         },
+      },
+      sounds: {
+        title: "Sons",
+        enabled: "Sons activés",
+        saved: "Réglage enregistré",
       },
     },
     debugEngine: {
