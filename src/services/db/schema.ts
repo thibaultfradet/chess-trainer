@@ -83,6 +83,8 @@ export interface SettingsMap {
   apiSyncs: Record<string, number>;
   /** Last choices before a game against the bot (docs/UI.md §6). */
   playSetup: PlaySetup;
+  /** Ollama model of the coach (docs/COACH.md §6). */
+  coachModel: string;
 }
 
 /** Color chosen before a game against the bot. */

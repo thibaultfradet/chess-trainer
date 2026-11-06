@@ -23,7 +23,16 @@ import {
   type AnalyzeGameDeps,
   type GameAnalysisProgress,
 } from "../services/analysis/analyzeGame.ts";
+import {
+  explainMove,
+  type CoachNotice,
+  type CoachUpdate,
+  type ExplainMoveDeps,
+} from "../services/coach/explainMove.ts";
+import { listModels, streamChat } from "../services/coach/ollamaClient.ts";
+import { isCoached } from "../services/coach/prompt.ts";
 import { analysesRepo } from "../services/db/analysesRepo.ts";
+import { coachTextsRepo } from "../services/db/coachTextsRepo.ts";
 import { evaluationsRepo } from "../services/db/evaluationsRepo.ts";
 import { gamesRepo, type GamesRepo } from "../services/db/gamesRepo.ts";
 import type { AnalysisRecord, GameRecord } from "../services/db/schema.ts";
@@ -85,6 +94,17 @@ export interface RetryState {
   solution: boolean;
 }
 
+/**
+ * Explanation of the coach for the move leading to `ply` (docs/UI.md
+ * decisions K1 to K4). `failed`: an unexpected error, nothing to show.
+ */
+export interface CoachState {
+  ply: number;
+  status: CoachUpdate["status"] | "failed";
+  text: string;
+  notice: CoachNotice | null;
+}
+
 /** Engine owned by the store, released with the page. */
 export type OwnedEngine = AnalysisEngine & { dispose(): void };
 
@@ -106,6 +126,7 @@ export interface AnalysisState {
   flipped: boolean;
   preview: Preview | null;
   retry: RetryState | null;
+  coach: CoachState | null;
   /** Loads a game and its analysis at the current depth, if stored. */
   load(gameId: string): Promise<void>;
   /** Analyses the loaded game; does nothing if it is analysed or running. */
@@ -130,6 +151,14 @@ export interface AnalysisState {
   showSolution(): void;
   /** Leaves the retry mode, back to the retried move. */
   quitRetry(): void;
+  /**
+   * Explains the current move with the coach, when its category is
+   * explained (decision C3). Does nothing if it is already explained or
+   * being explained.
+   */
+  explain(): void;
+  /** Abandons a running explanation; a finished one is kept. */
+  stopExplaining(): void;
   /** Cancels everything, frees the engine and resets the state. */
   release(): void;
 }
@@ -138,6 +167,10 @@ export interface AnalysisStoreDeps extends Omit<AnalyzeGameDeps, "engine"> {
   games: Pick<GamesRepo, "get">;
   settings: Pick<SettingsRepo, "get" | "set">;
   createEngine(): OwnedEngine;
+  coach: Pick<
+    ExplainMoveDeps,
+    "listModels" | "streamChat" | "savedModel" | "coachTexts"
+  >;
 }
 
 type Data = Pick<
@@ -154,6 +187,7 @@ type Data = Pick<
   | "flipped"
   | "preview"
   | "retry"
+  | "coach"
 >;
 
 const INITIAL_DATA: Data = {
@@ -169,6 +203,7 @@ const INITIAL_DATA: Data = {
   flipped: false,
   preview: null,
   retry: null,
+  coach: null,
 };
 
 function isCancellation(error: unknown): boolean {
@@ -194,6 +229,8 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
   /** An attempt is being searched by the engine. */
   let retrySearching = false;
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Controller of the running explanation, null when none runs. */
+  let explaining: AbortController | null = null;
 
   const abortRunning = () => {
     running?.abort();
@@ -203,6 +240,28 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
   const disposeEngine = () => {
     engine?.dispose();
     engine = null;
+  };
+
+  const abortExplaining = () => {
+    explaining?.abort();
+    explaining = null;
+  };
+
+  /** Threat search of the coach (MultiPV 1), stopped when abandoned. */
+  const coachSearch: ExplainMoveDeps["analyse"] = async (
+    fen,
+    depth,
+    signal,
+  ) => {
+    engine ??= deps.createEngine();
+    const current = engine;
+    const stop = () => void current.stop();
+    signal.addEventListener("abort", stop);
+    try {
+      return await current.analyse(fen, { depth, multiPv: 1 });
+    } finally {
+      signal.removeEventListener("abort", stop);
+    }
   };
 
   /** Drops the attempt in progress: its search is stopped, its undo cancelled. */
@@ -265,6 +324,7 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
     async load(gameId) {
       abortRunning();
       dropAttempt();
+      abortExplaining();
       const token = ++loadToken;
       set({ ...INITIAL_DATA, gameId, status: "loading" });
       try {
@@ -479,9 +539,56 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
       set({ retry: null });
     },
 
+    explain() {
+      const { gameId, analysis, ply, depth, coach } = get();
+      const move = ply > 0 ? analysis?.moves[ply - 1] : undefined;
+      if (
+        gameId === null ||
+        depth === null ||
+        !move ||
+        !isCoached(move.classification) ||
+        (coach?.ply === ply && (coach.status === "done" || explaining !== null))
+      ) {
+        return;
+      }
+      abortExplaining();
+      const controller = new AbortController();
+      explaining = controller;
+      const update = (state: Omit<CoachState, "ply">) => {
+        if (explaining === controller) {
+          set({ coach: { ply, ...state } });
+        }
+      };
+      void explainMove(
+        {
+          gameId,
+          ply,
+          move,
+          depth,
+          signal: controller.signal,
+          onUpdate: update,
+        },
+        { ...deps.coach, evaluations: deps.evaluations, analyse: coachSearch },
+      )
+        .catch(() => update({ status: "failed", text: "", notice: null }))
+        .finally(() => {
+          if (explaining === controller) {
+            explaining = null;
+          }
+        });
+    },
+
+    stopExplaining() {
+      if (explaining) {
+        abortExplaining();
+        set({ coach: null });
+      }
+    },
+
     release() {
       loadToken++;
       dropAttempt();
+      abortExplaining();
       abortRunning();
       disposeEngine();
       set(INITIAL_DATA);
@@ -497,6 +604,12 @@ export const analysisStore = createAnalysisStore({
   evaluations: evaluationsRepo,
   analyses: analysesRepo,
   createEngine: () => new EngineClient(connectStockfish),
+  coach: {
+    listModels,
+    streamChat,
+    savedModel: () => settingsRepo.get("coachModel"),
+    coachTexts: coachTextsRepo,
+  },
 });
 
 export function useAnalysisStore<T>(selector: (state: AnalysisState) => T): T {

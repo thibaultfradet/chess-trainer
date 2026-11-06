@@ -127,7 +127,7 @@ export function reportOpening(moves: readonly ClassifiedMove[]): string | null {
   return lastBook ? openingAfter(lastBook) : null;
 }
 
-/** "From the Inaccuracy on": retry buttons and template text (R9). */
+/** "From the Inaccuracy on": retry buttons (R9). */
 const RETRY_CLASSIFICATIONS: ReadonlySet<Classification> = new Set([
   "inaccuracy",
   "mistake",
@@ -135,7 +135,7 @@ const RETRY_CLASSIFICATIONS: ReadonlySet<Classification> = new Set([
   "miss",
 ]);
 
-/** Whether a move gets the retry buttons and the best move text. */
+/** Whether a move gets the retry buttons. */
 export function isRetryable(classification: Classification): boolean {
   return RETRY_CLASSIFICATIONS.has(classification);
 }
@@ -149,19 +149,6 @@ export function movePhrase(
   return classification === "book"
     ? labels.book(san, opening)
     : labels.phrases[classification](san);
-}
-
-/**
- * Template text of the move card, until the coach: the best move from the
- * Inaccuracy on, nothing otherwise.
- */
-export function bestMoveText(
-  classification: Classification,
-  bestSan: string | undefined,
-): string | null {
-  return isRetryable(classification) && bestSan !== undefined
-    ? labels.bestWas(bestSan)
-    : null;
 }
 
 /** Categories without the best move arrow (decision R13). */

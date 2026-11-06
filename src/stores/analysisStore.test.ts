@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ALGO_VERSION } from "../domain/classify.ts";
 import { parsePosition, playUci } from "../domain/position.ts";
 import { RETRY_UNDO_DELAY_MS } from "../domain/retry.ts";
-import type { PositionEval, Score } from "../domain/types.ts";
+import type { Classification, PositionEval, Score } from "../domain/types.ts";
 import { gamePositions } from "../services/analysis/analyzeGame.ts";
+import { OllamaError } from "../services/coach/ollamaClient.ts";
 import { createAnalysesRepo } from "../services/db/analysesRepo.ts";
+import { createCoachTextsRepo } from "../services/db/coachTextsRepo.ts";
 import {
   createEvaluationsRepo,
   evaluationKeyFen,
@@ -74,12 +76,16 @@ let db: ChessTrainerDb;
 let engines: FakeEngine[];
 let holdSearches: boolean;
 let store: AnalysisStore;
+/** Installed models answered to the coach; Ollama is offline by default. */
+let installedModels: () => Promise<string[]>;
 
 beforeEach(async () => {
   dbCounter += 1;
   db = new ChessTrainerDb(`store-test-${dbCounter}`);
   engines = [];
   holdSearches = false;
+  installedModels = () =>
+    Promise.reject(new OllamaError("unavailable", "HTTP 500"));
   store = createAnalysisStore({
     games: createGamesRepo(db),
     settings: createSettingsRepo(db),
@@ -91,6 +97,14 @@ beforeEach(async () => {
       engine.hold = holdSearches;
       engines.push(engine);
       return engine;
+    },
+    coach: {
+      listModels: () => installedModels(),
+      streamChat: async function* () {
+        yield "Ton coup g6 était meilleur.";
+      },
+      savedModel: () => Promise.resolve(undefined),
+      coachTexts: createCoachTextsRepo(db),
     },
   });
   await db.games.add(GAME);
@@ -414,5 +428,84 @@ describe("analysisStore retry mode", () => {
     store.getState().startRetry();
     store.getState().quitRetry();
     expect(store.getState()).toMatchObject({ ply: 6, retry: null });
+  });
+});
+
+describe("analysisStore coach", () => {
+  /** Classifies move `index` of the analysis as `classification`. */
+  function classifyAs(index: number, classification: Classification) {
+    const analysis = store.getState().analysis!;
+    store.setState({
+      analysis: {
+        ...analysis,
+        moves: analysis.moves.map((move) =>
+          move.index === index ? { ...move, classification } : move,
+        ),
+      },
+    });
+  }
+
+  /** 3… Nf6 is a blunder; the engine preferred 3… g6. */
+  async function blunderAtNf6() {
+    await analyseAt(6);
+    classifyAs(5, "blunder");
+    await cacheEval(fenBeforeNf6(), { kind: "cp", value: 0 }, ["g7g6"]);
+  }
+
+  it("explains a blunder with the template when Ollama is offline", async () => {
+    await blunderAtNf6();
+    store.getState().explain();
+    expect(store.getState().coach).toMatchObject({
+      ply: 6,
+      status: "thinking",
+    });
+    await waitFor(() => store.getState().coach?.status === "done");
+    expect(store.getState().coach).toMatchObject({
+      ply: 6,
+      notice: "offline",
+      text: expect.stringMatching(/^Le meilleur coup était g6\./),
+    });
+  });
+
+  it("streams the answer of the coach", async () => {
+    installedModels = () => Promise.resolve(["qwen3:8b"]);
+    await blunderAtNf6();
+    store.getState().explain();
+    await waitFor(() => store.getState().coach?.status === "done");
+    expect(store.getState().coach).toEqual({
+      ply: 6,
+      status: "done",
+      text: "Ton coup g6 était meilleur.",
+      notice: null,
+    });
+    // The null move search runs at depth 10, MultiPV 1.
+    expect(engines[0]!.searched.at(-1)?.options).toEqual({
+      depth: 10,
+      multiPv: 1,
+    });
+  });
+
+  it("does not explain the other categories", async () => {
+    await analyseAt(6);
+    classifyAs(5, "good");
+    store.getState().explain();
+    expect(store.getState().coach).toBeNull();
+  });
+
+  it("abandons a running explanation and keeps a finished one", async () => {
+    let answer: (models: string[]) => void = () => undefined;
+    installedModels = () => new Promise((resolve) => (answer = resolve));
+    await blunderAtNf6();
+    store.getState().explain();
+    store.getState().stopExplaining();
+    answer(["qwen3:8b"]);
+    await sleep(10);
+    expect(store.getState().coach).toBeNull();
+
+    installedModels = () => Promise.reject(new TypeError("offline"));
+    store.getState().explain();
+    await waitFor(() => store.getState().coach?.status === "done");
+    store.getState().stopExplaining();
+    expect(store.getState().coach?.status).toBe("done");
   });
 });
