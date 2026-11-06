@@ -38,6 +38,14 @@ export function userColorOf(
   return null;
 }
 
+/** True when both sets of usernames are equal once trimmed. */
+export function sameUsernames(a: Usernames, b: Usernames): boolean {
+  return (
+    a.chesscom.trim() === b.chesscom.trim() &&
+    a.lichess.trim() === b.lichess.trim()
+  );
+}
+
 export async function loadUsernames(
   db: ChessTrainerDb = defaultDb,
 ): Promise<Usernames> {

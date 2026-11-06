@@ -5,6 +5,7 @@ import { ChessTrainerDb, type GameRecord } from "../db/schema.ts";
 import {
   EMPTY_USERNAMES,
   loadUsernames,
+  sameUsernames,
   saveUsernames,
   userColorOf,
   usernameList,
@@ -25,6 +26,29 @@ describe("usernameList", () => {
       "alice",
     ]);
     expect(usernameList({ chesscom: "a", lichess: "b" })).toEqual(["a", "b"]);
+  });
+});
+
+describe("sameUsernames", () => {
+  it("compares the trimmed usernames of both platforms", () => {
+    expect(
+      sameUsernames(
+        { chesscom: " alice ", lichess: "" },
+        { chesscom: "alice", lichess: " " },
+      ),
+    ).toBe(true);
+    expect(
+      sameUsernames(
+        { chesscom: "alice", lichess: "" },
+        { chesscom: "alice", lichess: "bob" },
+      ),
+    ).toBe(false);
+    expect(
+      sameUsernames(
+        { chesscom: "alice", lichess: "" },
+        { chesscom: "Alice", lichess: "" },
+      ),
+    ).toBe(false);
   });
 });
 
