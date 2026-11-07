@@ -3,6 +3,7 @@ import type { Color, SquareName } from "chessops";
 import { makeFen } from "chessops/fen";
 import { makeSanAndPlay } from "chessops/san";
 import type { ClassifiedMove } from "../../domain/classify.ts";
+import { gameOpening } from "../../domain/gameFacts.ts";
 import { lookupOpening } from "../../domain/openings.ts";
 import {
   parseLegalUci,
@@ -123,8 +124,7 @@ export function openingAfter(move: ClassifiedMove): string | null {
  * without any (decision R5).
  */
 export function reportOpening(moves: readonly ClassifiedMove[]): string | null {
-  const lastBook = moves.findLast((move) => move.classification === "book");
-  return lastBook ? openingAfter(lastBook) : null;
+  return gameOpening(moves);
 }
 
 /** "From the Inaccuracy on": retry buttons (R9). */

@@ -70,6 +70,12 @@ export const fr = {
         overload: "surcharge",
         promotionThreat: "menace de promotion",
       },
+      /** Result of a game, in the game summary facts (decision C29). */
+      results: {
+        white: "victoire des blancs",
+        black: "victoire des noirs",
+        draw: "nulle",
+      },
       /** A piece taken along a line: `fou e4 (noirs)`. */
       capture: (piece: string, square: string, side: string) =>
         `${piece} ${square} (${side})`,
