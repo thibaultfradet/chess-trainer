@@ -47,6 +47,8 @@ import {
 } from "../services/engine/EngineClient.ts";
 import { connectStockfish } from "../services/engine/stockfishWorker.ts";
 import { readMainline, type Mainline } from "../services/import/pgn.ts";
+import { moveSound, type SoundId } from "../services/sound/moveSound.ts";
+import { playSound } from "../services/sound/soundPlayer.ts";
 
 export type AnalysisStatus =
   /** No game loaded. */
@@ -135,6 +137,11 @@ export interface AnalysisState {
   cancel(): void;
   /** Moves to a position, clamped to the game; ends previews and retries. */
   goTo(ply: number): void;
+  /**
+   * Moves one move forward or back with the sound of that move (docs/UI.md
+   * §8); like `goTo`, ends previews and retries.
+   */
+  step(direction: 1 | -1): void;
   setTab(tab: ReviewTab): void;
   flip(): void;
   /** Shows the position after move `index` of the current variation. */
@@ -171,6 +178,8 @@ export interface AnalysisStoreDeps extends Omit<AnalyzeGameDeps, "engine"> {
     ExplainMoveDeps,
     "listModels" | "streamChat" | "savedModel" | "coachTexts"
   >;
+  /** Plays a sound, if sounds are on (docs/UI.md §8). */
+  playSound(sound: SoundId): void;
 }
 
 type Data = Pick<
@@ -433,6 +442,20 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
       });
     },
 
+    step(direction) {
+      const { game, analysis, ply } = get();
+      const target = ply + direction;
+      if (!game || target < 0 || target > game.moves.length) {
+        return;
+      }
+      get().goTo(target);
+      // Forward, the move just played; back, the move taken back.
+      const move = analysis?.moves[direction === 1 ? ply : target];
+      if (move) {
+        deps.playSound(moveSound(move.fenBefore, move.uci));
+      }
+    },
+
     setTab(tab) {
       set({ tab });
     },
@@ -501,17 +524,20 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
             move.winBefore,
             await attemptWinAfter(move, uci, depth, token),
           );
+        if (token !== retryToken) {
+          return;
+        }
         if (accepted) {
           update({ status: "accepted" });
+          deps.playSound(moveSound(move.fenBefore, uci));
           return;
         }
         update({ status: "rejected" });
-        if (token === retryToken) {
-          undoTimer = setTimeout(() => {
-            undoTimer = null;
-            update({ attempt: null });
-          }, RETRY_UNDO_DELAY_MS);
-        }
+        deps.playSound("refused");
+        undoTimer = setTimeout(() => {
+          undoTimer = null;
+          update({ attempt: null });
+        }, RETRY_UNDO_DELAY_MS);
       } catch (error) {
         if (token !== retryToken || isCancellation(error)) {
           return;
@@ -610,6 +636,7 @@ export const analysisStore = createAnalysisStore({
     savedModel: () => settingsRepo.get("coachModel"),
     coachTexts: coachTextsRepo,
   },
+  playSound,
 });
 
 export function useAnalysisStore<T>(selector: (state: AnalysisState) => T): T {

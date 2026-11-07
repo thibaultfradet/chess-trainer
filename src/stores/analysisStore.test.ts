@@ -17,6 +17,7 @@ import { createGamesRepo } from "../services/db/gamesRepo.ts";
 import { ChessTrainerDb, type GameRecord } from "../services/db/schema.ts";
 import { createSettingsRepo } from "../services/db/settingsRepo.ts";
 import type { SearchOptions } from "../services/engine/EngineClient.ts";
+import type { SoundId } from "../services/sound/moveSound.ts";
 import {
   createAnalysisStore,
   type AnalysisStore,
@@ -76,6 +77,7 @@ let db: ChessTrainerDb;
 let engines: FakeEngine[];
 let holdSearches: boolean;
 let store: AnalysisStore;
+let sounds: SoundId[];
 /** Installed models answered to the coach; Ollama is offline by default. */
 let installedModels: () => Promise<string[]>;
 
@@ -84,6 +86,7 @@ beforeEach(async () => {
   db = new ChessTrainerDb(`store-test-${dbCounter}`);
   engines = [];
   holdSearches = false;
+  sounds = [];
   installedModels = () =>
     Promise.reject(new OllamaError("unavailable", "HTTP 500"));
   store = createAnalysisStore({
@@ -106,6 +109,7 @@ beforeEach(async () => {
       savedModel: () => Promise.resolve(undefined),
       coachTexts: createCoachTextsRepo(db),
     },
+    playSound: (sound) => sounds.push(sound),
   });
   await db.games.add(GAME);
 });
@@ -256,6 +260,40 @@ describe("analysisStore", () => {
     expect(store.getState().ply).toBe(7);
   });
 
+  it("plays the sound of each step, forward and back", async () => {
+    await analyseAt(0);
+    store.getState().step(1);
+    expect(store.getState().ply).toBe(1);
+    store.getState().goTo(6);
+    store.getState().step(1);
+    expect(store.getState().ply).toBe(7);
+    // The last move: nothing beyond it.
+    store.getState().step(1);
+    store.getState().step(-1);
+    store.getState().step(-1);
+    expect(store.getState().ply).toBe(5);
+    // 1. e4, 4. Qxf7#, then back over 4. Qxf7# and 3… Nf6.
+    expect(sounds).toEqual(["move", "check", "check", "move"]);
+  });
+
+  it("jumps without any sound", async () => {
+    await analyseAt(7);
+    store.getState().goTo(0);
+    store.getState().step(-1);
+    expect(store.getState().ply).toBe(0);
+    expect(sounds).toEqual([]);
+  });
+
+  it("ends a preview and a retry on a step", async () => {
+    await analyseAt(6);
+    store.getState().previewBest();
+    store.getState().step(-1);
+    expect(store.getState()).toMatchObject({ ply: 5, preview: null });
+    store.getState().startRetry();
+    store.getState().step(1);
+    expect(store.getState()).toMatchObject({ ply: 6, retry: null });
+  });
+
   it("remembers the last game opened", async () => {
     await store.getState().load("pgn:missing");
     expect(await db.settings.get("lastOpenedGameId")).toBeUndefined();
@@ -339,6 +377,7 @@ describe("analysisStore retry mode", () => {
       attempt: "g7g6",
     });
     expect(engines[0]!.searched).toHaveLength(searches);
+    expect(sounds).toEqual(["move"]);
   });
 
   it("evaluates another move with the engine and caches it", async () => {
@@ -382,6 +421,7 @@ describe("analysisStore retry mode", () => {
       status: "rejected",
       attempt: "g7g6",
     });
+    expect(sounds).toEqual(["refused"]);
     // No new attempt while the move is on the board.
     await store.getState().playRetry("d7d6");
     expect(store.getState().retry?.attempt).toBe("g7g6");
@@ -405,6 +445,7 @@ describe("analysisStore retry mode", () => {
     store.getState().goTo(2);
     await promise;
     expect(store.getState()).toMatchObject({ ply: 2, retry: null });
+    expect(sounds).toEqual([]);
     // The stopped search is not cached.
     expect(await db.evaluations.get([evaluationKeyFen(fen), 18])).toBe(
       undefined,

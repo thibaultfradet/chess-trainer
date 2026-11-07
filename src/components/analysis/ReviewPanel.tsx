@@ -51,6 +51,7 @@ export function ReviewPanel({ game, analysis, moves, line }: ReviewPanelProps) {
   const retry = useAnalysisStore((state) => state.retry);
   const {
     goTo,
+    step,
     setTab,
     flip,
     previewLine,
@@ -70,8 +71,14 @@ export function ReviewPanel({ game, analysis, moves, line }: ReviewPanelProps) {
   const current = ply > 0 ? analysis.moves[ply - 1] : undefined;
   const retried = retry ? analysis.moves[retry.moveIndex] : undefined;
 
-  const navigate = (action: NavigationAction) =>
-    goTo(navigationTarget(action, analysisStore.getState().ply, lastPly));
+  // A step plays the sound of its move; a jump (⏮ ⏭, list, graph) is silent.
+  const navigate = (action: NavigationAction) => {
+    if (action === "previous" || action === "next") {
+      step(action === "next" ? 1 : -1);
+    } else {
+      goTo(navigationTarget(action, analysisStore.getState().ply, lastPly));
+    }
+  };
   useNavigationKeys(true, navigate);
 
   const labelOf = (position: number) => {
