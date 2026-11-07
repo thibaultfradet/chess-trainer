@@ -32,7 +32,7 @@
 }
 
 .form input[aria-invalid="true"] {
-  border-color: #fa412d;
+  border-color: var(--result-loss);
 }
 
 .fen {
@@ -47,6 +47,7 @@
   color: #ffffff;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color var(--transition);
 }
 
 .form button:hover:not(:disabled) {
@@ -59,7 +60,7 @@
 }
 
 .error {
-  color: #fa412d;
+  color: var(--result-loss);
 }
 
 .facts {

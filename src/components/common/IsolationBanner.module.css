@@ -1,6 +1,6 @@
 .banner {
   padding: 8px 16px;
-  background: #fa412d;
+  background: var(--result-loss);
   color: #ffffff;
   font-weight: 600;
   text-align: center;
