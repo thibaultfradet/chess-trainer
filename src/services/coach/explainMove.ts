@@ -3,7 +3,11 @@
 // streaming, validation and fallback. The LLM only rephrases the facts.
 import { opposite } from "chessops";
 import type { ClassifiedMove } from "../../domain/classify.ts";
-import { buildMoveFacts, type ThreatInput } from "../../domain/facts.ts";
+import {
+  buildMoveFacts,
+  type MoveFacts,
+  type ThreatInput,
+} from "../../domain/facts.ts";
 import { parsePosition } from "../../domain/position.ts";
 import {
   mateFor,
@@ -16,11 +20,16 @@ import type { EngineLine, PositionEval } from "../../domain/types.ts";
 import type { CoachTextsRepo } from "../db/coachTextsRepo.ts";
 import type { EvaluationsRepo } from "../db/evaluationsRepo.ts";
 import { fallbackText } from "./fallback.ts";
-import { coachModel, type ChatRequest } from "./ollamaClient.ts";
+import {
+  coachModel,
+  type ChatMessage,
+  type ChatRequest,
+} from "./ollamaClient.ts";
 import { coachMessages } from "./prompt.ts";
 import {
   allowedTokens,
   completePart,
+  type AllowedTokens,
   inventedMove,
   isValidAnswer,
 } from "./validate.ts";
@@ -151,9 +160,17 @@ export async function findIgnoredThreat(
     : null;
 }
 
-/** Facts of the move, from the cached evaluations of the analysis. */
-async function moveFacts(request: ExplainMoveRequest, deps: ExplainMoveDeps) {
-  const { move, depth, signal } = request;
+/**
+ * Facts of a move leading to position `ply`, from the cached evaluations
+ * of the analysis at `depth`, with the ignored threat.
+ */
+export async function moveFacts(
+  ply: number,
+  move: ClassifiedMove,
+  depth: number,
+  deps: ExplainMoveDeps,
+  signal: AbortSignal,
+): Promise<MoveFacts> {
   const evalBefore = await deps.evaluations.findAtLeast(move.fenBefore, depth);
   if (!evalBefore) {
     throw new Error(`Missing evaluation of ${move.fenBefore}`);
@@ -166,18 +183,12 @@ async function moveFacts(request: ExplainMoveRequest, deps: ExplainMoveDeps) {
         null);
   const threat = await findIgnoredThreat(move, deps, signal);
   signal.throwIfAborted();
-  return buildMoveFacts({
-    ply: request.ply,
-    move,
-    evalBefore,
-    bestLineAfter,
-    threat,
-  });
+  return buildMoveFacts({ ply, move, evalBefore, bestLineAfter, threat });
 }
 
 /** Model of the coach, null when Ollama is offline or has no model. */
-async function chooseModel(
-  deps: ExplainMoveDeps,
+export async function chooseModel(
+  deps: Pick<ExplainMoveDeps, "savedModel" | "listModels">,
   signal: AbortSignal,
 ): Promise<string | null> {
   try {
@@ -186,6 +197,55 @@ async function chooseModel(
     signal.throwIfAborted();
     return null;
   }
+}
+
+/** Answer of the coach, or the mention of the fallback replacing it. */
+export type CoachOutcome = { answer: string } | { notice: CoachNotice };
+
+export interface CoachAnswerRequest {
+  model: string;
+  messages: ChatMessage[];
+  /** What the answer may cite. */
+  allowed: AllowedTokens;
+  signal: AbortSignal;
+  /** Called with the text streamed so far, Markdown emphasis removed. */
+  onText(text: string): void;
+}
+
+/**
+ * Streams the answer of the coach and checks it against the facts as it
+ * comes (decision C23): `simplified` when it is rejected, `offline` when
+ * Ollama fails. Rejects when `signal` aborts.
+ */
+export async function coachAnswer(
+  { model, messages, allowed, signal, onText }: CoachAnswerRequest,
+  deps: Pick<ExplainMoveDeps, "streamChat">,
+): Promise<CoachOutcome> {
+  const rejected = new AbortController();
+  let text = "";
+  try {
+    const chunks = deps.streamChat({
+      model,
+      messages,
+      signal: AbortSignal.any([signal, rejected.signal]),
+    });
+    for await (const chunk of chunks) {
+      text += chunk;
+      if (inventedMove(completePart(text), allowed) !== null) {
+        rejected.abort();
+        return { notice: "simplified" };
+      }
+      if (plainAnswer(text) !== "") {
+        onText(plainAnswer(text));
+      }
+    }
+  } catch {
+    // Ollama unreachable, or an error of Ollama (unknown model…).
+    signal.throwIfAborted();
+    return { notice: "offline" };
+  }
+  const answer = plainAnswer(text);
+  return isValidAnswer(answer, allowed) ? { answer } : { notice: "simplified" };
 }
 
 /**
@@ -211,7 +271,7 @@ export async function explainMove(
     }
   }
 
-  const facts = await moveFacts(request, deps);
+  const facts = await moveFacts(ply, move, request.depth, deps, signal);
   const fallback = (notice: CoachNotice) =>
     onUpdate({
       status: "done",
@@ -223,42 +283,20 @@ export async function explainMove(
     return;
   }
 
-  const allowed = allowedTokens(facts);
-  const rejected = new AbortController();
-  let text = "";
-  try {
-    const chunks = deps.streamChat({
+  const outcome = await coachAnswer(
+    {
       model,
       messages: coachMessages(facts, move.classification),
-      signal: AbortSignal.any([signal, rejected.signal]),
-    });
-    for await (const chunk of chunks) {
-      text += chunk;
-      if (inventedMove(completePart(text), allowed) !== null) {
-        rejected.abort();
-        fallback("simplified");
-        return;
-      }
-      if (plainAnswer(text) !== "") {
-        onUpdate({
-          status: "streaming",
-          text: plainAnswer(text),
-          notice: null,
-        });
-      }
-    }
-  } catch {
-    // Ollama unreachable, or an error of Ollama (unknown model…).
-    signal.throwIfAborted();
-    fallback("offline");
+      allowed: allowedTokens(facts),
+      signal,
+      onText: (text) => onUpdate({ status: "streaming", text, notice: null }),
+    },
+    deps,
+  );
+  if ("notice" in outcome) {
+    fallback(outcome.notice);
     return;
   }
-
-  const answer = plainAnswer(text);
-  if (!isValidAnswer(answer, allowed)) {
-    fallback("simplified");
-    return;
-  }
-  await deps.coachTexts.put({ gameId, ply, model, text: answer });
-  onUpdate({ status: "done", text: answer, notice: null });
+  await deps.coachTexts.put({ gameId, ply, model, text: outcome.answer });
+  onUpdate({ status: "done", text: outcome.answer, notice: null });
 }
