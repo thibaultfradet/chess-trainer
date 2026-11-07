@@ -1,6 +1,7 @@
 // Facts of the coach tests: Kd2?? allows ...Nb3+ forking the king and the
 // rook a1 (see src/domain/facts.test.ts).
 import type { MoveFacts, PieceFact } from "../../domain/facts.ts";
+import type { GameFacts } from "../../domain/gameFacts.ts";
 
 export const ROOK_A1: PieceFact = {
   piece: "tour",
@@ -40,6 +41,44 @@ export function blunderFacts(overrides: Partial<MoveFacts> = {}): MoveFacts {
       },
     ],
     hanging: [],
+    ...overrides,
+  };
+}
+
+/** Facts of a game whose key moment is the blunder above, by White. */
+export function summaryFacts(overrides: Partial<GameFacts> = {}): GameFacts {
+  const blunder = blunderFacts({
+    threatIgnored: {
+      san: "Cc2+",
+      pv: ["Cc2+", "Rd1", "Cxa1"],
+      gain: 5,
+      motifs: [],
+    },
+  });
+  return {
+    userSide: "blancs",
+    result: "victoire des noirs",
+    opening: "Ruy Lopez",
+    accuracy: { blancs: 72.1, noirs: 87.4 },
+    counts: {
+      blancs: { Théorie: 3, Gaffe: 1 },
+      noirs: { Théorie: 3, "Meilleur coup": 2 },
+    },
+    keyMoments: [
+      {
+        number: "40.",
+        side: "blancs",
+        played: blunder.played,
+        best: blunder.best.san,
+        winBefore: 85,
+        winAfter: 20,
+        winLoss: 64,
+        allowed: blunder.allowed,
+        missed: blunder.missed,
+        hanging: blunder.hanging,
+        threatIgnored: blunder.threatIgnored!,
+      },
+    ],
     ...overrides,
   };
 }
