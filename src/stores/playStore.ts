@@ -52,6 +52,8 @@ import {
   botGameRecord,
   userPlayerName,
 } from "../services/play/botGame.ts";
+import { moveSound, type SoundId } from "../services/sound/moveSound.ts";
+import { playSound } from "../services/sound/soundPlayer.ts";
 
 export type PlayStatus =
   /** Loading the last choices. */
@@ -164,6 +166,8 @@ export interface PlayStoreDeps {
   /** Uniform random number in [0, 1). */
   random(): number;
   uuid(): string;
+  /** Plays a sound, if sounds are on (docs/UI.md §8). */
+  playSound(sound: SoundId): void;
 }
 
 type GameData = Pick<
@@ -340,6 +344,7 @@ export function createPlayStore(deps: PlayStoreDeps) {
         hintStep: 0,
         resultOpen: true,
       });
+      deps.playSound("gameEnd");
       // A game without any move is not recorded (decision B18).
       if (state.moves.length === 0) {
         return;
@@ -504,6 +509,7 @@ export function createPlayStore(deps: PlayStoreDeps) {
         hintStep: 0,
         bestMove: null,
       });
+      deps.playSound(moveSound(currentFen(state), uci));
       const end = positionEnd(fens);
       if (end) {
         finish(end);
@@ -585,6 +591,7 @@ export function createPlayStore(deps: PlayStoreDeps) {
           },
           clock,
         });
+        deps.playSound("gameStart");
         bot.setOptions(TIER_ENGINE_OPTIONS[setup.tier]).catch(() => {
           if (token === gameToken) {
             abort();
@@ -699,6 +706,7 @@ export const playStore = createPlayStore({
   wallClock: () => Date.now(),
   random: () => Math.random(),
   uuid: () => crypto.randomUUID(),
+  playSound,
 });
 
 export function usePlayStore<T>(selector: (state: PlayState) => T): T {

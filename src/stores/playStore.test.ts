@@ -13,6 +13,7 @@ import {
   type ProgressListener,
   type SearchOptions,
 } from "../services/engine/EngineClient.ts";
+import type { SoundId } from "../services/sound/moveSound.ts";
 import {
   canHint,
   canUndo,
@@ -118,12 +119,14 @@ interface Harness {
   saved: GameRecord[];
   settings: Map<SettingKey, unknown>;
   engines: FakeEngine[];
+  sounds: SoundId[];
 }
 
 function setup(options: { random?: number; failSave?: boolean } = {}): Harness {
   const engines: FakeEngine[] = [];
   const saved: GameRecord[] = [];
   const settings = new Map<SettingKey, unknown>();
+  const sounds: SoundId[] = [];
   const store = createPlayStore({
     settings: {
       get: async <K extends SettingKey>(key: K) =>
@@ -151,8 +154,9 @@ function setup(options: { random?: number; failSave?: boolean } = {}): Harness {
     wallClock: () => Date.now(),
     random: () => options.random ?? 0.5,
     uuid: () => "uuid-1",
+    playSound: (sound) => sounds.push(sound),
   });
-  const harness = { store, saved, settings, engines } as Omit<
+  const harness = { store, saved, settings, engines, sounds } as Omit<
     Harness,
     "bot" | "full"
   >;
@@ -544,6 +548,47 @@ describe("end of the game", () => {
     state(h).start();
     expect(h.engines).toHaveLength(2);
     expect(h.bot.options.at(-1)).toEqual(TIER_ENGINE_OPTIONS.expert);
+  });
+});
+
+describe("sounds", () => {
+  it("plays the start, every move of both sides and the end", async () => {
+    const h = setup();
+    await startGame(h);
+    expect(h.sounds).toEqual(["gameStart"]);
+    state(h).move("e2e4");
+    await botPlays(h, "d7d5");
+    state(h).move("e4d5");
+    await botPlays(h, "d8d5");
+    state(h).move("f1b5");
+    expect(h.sounds).toEqual([
+      "gameStart",
+      "move",
+      "move",
+      "capture",
+      "capture",
+      "check",
+    ]);
+  });
+
+  it("plays the move, then the end, on a checkmate", async () => {
+    const h = setup();
+    await startGame(h);
+    state(h).move("f2f3");
+    await botPlays(h, "e7e5");
+    state(h).move("g2g4");
+    await botPlays(h, "d8h4");
+    expect(h.sounds.slice(-2)).toEqual(["check", "gameEnd"]);
+  });
+
+  it("plays the end on a resignation, nothing on an undo", async () => {
+    const h = setup();
+    await startGame(h);
+    state(h).move("e2e4");
+    await botPlays(h, "e7e5");
+    state(h).undo();
+    state(h).resign();
+    expect(h.sounds).toEqual(["gameStart", "move", "move", "gameEnd"]);
   });
 });
 
