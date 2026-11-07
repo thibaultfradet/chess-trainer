@@ -471,3 +471,25 @@ Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
 - **S7.** « Coup illégal » : l'échiquier n'accepte que les coups légaux (la pièce
   revient à sa case sans événement), le son « coup refusé » ne sert donc qu'au mode
   Réessayer.
+
+## Décisions (2026-10-24) : résumé du coach (phase 4)
+
+Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
+
+- **K9.** Bloc « Résumé du coach » tout en haut de l'onglet Rapport, au-dessus de
+  « Ouverture » ; titre au style du libellé « Ouverture » (12 px gras,
+  `--text-muted`), texte dessous.
+- **K10.** Sans résumé : bouton secondaire « Générer le résumé ». Un résumé déjà
+  en cache pour le modèle courant s'affiche directement, sans bouton (rien
+  n'est affiché sous le titre pendant cette vérification).
+- **K11.** Pendant la génération : « Le coach réfléchit… », puis le texte en
+  streaming ; bouton masqué.
+- **K12.** Mentions de K4 : « Explication simplifiée » (réponse rejetée) et
+  « Explication simplifiée (coach hors ligne) » (Ollama indisponible).
+- **K13.** Après un repli (jamais mis en cache) : pas de bouton ; il revient à
+  la réouverture de la page.
+- **K14.** Changer d'onglet ou de partie pendant la génération l'abandonne (rien
+  en cache), comme K3 ; le bouton revient au retour. Un résumé terminé reste
+  affiché d'un onglet à l'autre.
+- **K15.** Erreur inattendue : retour au bouton. État dans `analysisStore`,
+  composant `components/analysis/CoachSummary.tsx`.

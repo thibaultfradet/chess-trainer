@@ -184,3 +184,49 @@ Repli (§5) :
 - **C26.** Les astérisques de mise en forme Markdown que le modèle ajoute
   (`**Cxe5**`) sont retirés de la réponse affichée et mise en cache : la carte
   du coup ne rend pas le Markdown.
+
+## Décisions (2026-10-24) : résumé de partie (C4, phase 4)
+
+Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
+
+- **C27.** Moments clés : au plus 3 coups de l'utilisateur (des deux camps si sa
+  couleur est inconnue), parmi Imprécision, Erreur, Gaffe et Occasion manquée :
+  les 3 plus grosses pertes de win% (à égalité, le plus tôt), présentés dans
+  l'ordre de la partie. De 0 à 3 selon la partie.
+- **C28.** Chaque moment clé reprend les faits de la carte du coup (§1), menace
+  ignorée comprise (recherches de profondeur 10, en cache comme C11).
+- **C29.** Faits de partie (`domain/gameFacts.ts`), conventions de C15 :
+  `userSide` (absent si la couleur est inconnue), `result` (« victoire des
+  blancs », « victoire des noirs », « nulle » ; absent si `*`), `opening`
+  (celui du rapport, R5), `accuracy` par camp à 1 décimale (camp absent sans
+  précision), `counts` par camp et par catégorie (zéros omis), `keyMoments` :
+  `number` (« 23. » ou « 23… »), `side`, `played`, `best` (le meilleur coup
+  seul), `winBefore`, `winAfter`, `winLoss`, `allowed`, `missed`, `hanging`,
+  `threatIgnored`. Ni variante ni évaluation en pions.
+- **C30.** System : texte du §3 où « des FAITS en JSON calculés par un moteur.
+  Tu les reformules en 2 à 4 phrases simples. » devient « des FAITS en JSON sur
+  une partie entière, calculés par un moteur. Tu les reformules en un résumé de
+  3 à 5 phrases simples. », suivi des phrases de C18. User : « Faits de la
+  partie (JSON) : », le JSON, puis « Résume la partie au joueur en 3 à 5 phrases
+  simples. », et « Tu ne sais pas quel camp il jouait : parle des Blancs et des
+  Noirs. » si sa couleur est inconnue.
+- **C31.** Validation : celle de C20 à C23. Coups autorisés : coup joué et
+  meilleur coup de chaque moment clé, coup et PV de sa menace ignorée ; cases
+  des faits. Le nombre de phrases n'est pas contrôlé.
+- **C32.** Repli, une phrase par ligne ci-dessous, chacune omise si sans objet :
+  « Ta précision : 87,4, contre 72,1 pour ton adversaire. » (« Ta précision :
+  87,4. » sans celle de l'adversaire ; couleur inconnue : « Précision : Blancs
+  87,4, Noirs 72,1. ») ; « Ouverture : Italian Game. » ; « Tu as fait 1 gaffe,
+  2 erreurs et 3 imprécisions. » (ordre : gaffes, erreurs, occasions
+  manquées, imprécisions ; sans erreur : « Tu n'as fait aucune erreur notable :
+  bravo ! » ; couleur inconnue : « Les Blancs ont fait … » / « Les Noirs n'ont
+  fait aucune erreur notable. ») ; « Le moment clé : 23. Fxe5 (Gaffe, meilleur
+  coup Cf3). » ou « Les moments clés : 23. Fxe5 (Gaffe, meilleur coup Cf3) et
+  31… Txd4 (Erreur, meilleur coup Dd2). ». Pas de phrase de motif.
+- **C33.** Cache : `coachTexts` avec `ply = -1`. La clé ne contient pas la
+  profondeur : après une réanalyse à une autre profondeur, l'ancien résumé
+  reste servi (comme les explications des coups).
+- **C34.** Fichiers : `domain/gameFacts.ts`, `services/coach/summarizeGame.ts`
+  (orchestration, à la manière d'`explainMove.ts`), prompt et repli dans
+  `prompt.ts` et `fallback.ts`, `allowedTokens` de `validate.ts` généralisé à
+  une liste de coups.
