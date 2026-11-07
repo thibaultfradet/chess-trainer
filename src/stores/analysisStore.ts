@@ -31,6 +31,10 @@ import {
 } from "../services/coach/explainMove.ts";
 import { listModels, streamChat } from "../services/coach/ollamaClient.ts";
 import { isCoached } from "../services/coach/prompt.ts";
+import {
+  cachedSummary,
+  summarizeGame,
+} from "../services/coach/summarizeGame.ts";
 import { analysesRepo } from "../services/db/analysesRepo.ts";
 import { coachTextsRepo } from "../services/db/coachTextsRepo.ts";
 import { evaluationsRepo } from "../services/db/evaluationsRepo.ts";
@@ -107,6 +111,16 @@ export interface CoachState {
   notice: CoachNotice | null;
 }
 
+/**
+ * Summary of the game by the coach (docs/UI.md decisions K9 to K15);
+ * `checking`: the cache is being read.
+ */
+export interface SummaryState {
+  status: CoachUpdate["status"] | "checking";
+  text: string;
+  notice: CoachNotice | null;
+}
+
 /** Engine owned by the store, released with the page. */
 export type OwnedEngine = AnalysisEngine & { dispose(): void };
 
@@ -129,6 +143,8 @@ export interface AnalysisState {
   preview: Preview | null;
   retry: RetryState | null;
   coach: CoachState | null;
+  /** Null: the summary is not generated (button shown). */
+  summary: SummaryState | null;
   /** Loads a game and its analysis at the current depth, if stored. */
   load(gameId: string): Promise<void>;
   /** Analyses the loaded game; does nothing if it is analysed or running. */
@@ -166,6 +182,18 @@ export interface AnalysisState {
   explain(): void;
   /** Abandons a running explanation; a finished one is kept. */
   stopExplaining(): void;
+  /**
+   * Shows the summary cached for the current model, if any (decision
+   * K10). Does nothing once a summary is shown or running.
+   */
+  showCachedSummary(): void;
+  /**
+   * Summarizes the analysed game with the coach. Does nothing if it is
+   * already summarized or being summarized.
+   */
+  summarize(): void;
+  /** Abandons a running summary or cache check; a finished one is kept. */
+  stopSummarizing(): void;
   /** Cancels everything, frees the engine and resets the state. */
   release(): void;
 }
@@ -197,6 +225,7 @@ type Data = Pick<
   | "preview"
   | "retry"
   | "coach"
+  | "summary"
 >;
 
 const INITIAL_DATA: Data = {
@@ -213,6 +242,7 @@ const INITIAL_DATA: Data = {
   preview: null,
   retry: null,
   coach: null,
+  summary: null,
 };
 
 function isCancellation(error: unknown): boolean {
@@ -240,6 +270,8 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
   /** Controller of the running explanation, null when none runs. */
   let explaining: AbortController | null = null;
+  /** Controller of the running summary or cache check, null when none runs. */
+  let summarizing: AbortController | null = null;
 
   const abortRunning = () => {
     running?.abort();
@@ -254,6 +286,11 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
   const abortExplaining = () => {
     explaining?.abort();
     explaining = null;
+  };
+
+  const abortSummarizing = () => {
+    summarizing?.abort();
+    summarizing = null;
   };
 
   /** Threat search of the coach (MultiPV 1), stopped when abandoned. */
@@ -334,6 +371,7 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
       abortRunning();
       dropAttempt();
       abortExplaining();
+      abortSummarizing();
       const token = ++loadToken;
       set({ ...INITIAL_DATA, gameId, status: "loading" });
       try {
@@ -611,10 +649,79 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
       }
     },
 
+    showCachedSummary() {
+      const { gameId, summary } = get();
+      if (gameId === null || summary !== null || summarizing !== null) {
+        return;
+      }
+      const controller = new AbortController();
+      summarizing = controller;
+      set({ summary: { status: "checking", text: "", notice: null } });
+      void cachedSummary(gameId, deps.coach, controller.signal)
+        .catch(() => null)
+        .then((text) => {
+          if (summarizing === controller) {
+            summarizing = null;
+            set({
+              summary:
+                text === null ? null : { status: "done", text, notice: null },
+            });
+          }
+        });
+    },
+
+    summarize() {
+      const { gameId, game, analysis, depth, summary } = get();
+      if (
+        gameId === null ||
+        game === null ||
+        analysis === null ||
+        depth === null ||
+        (summary !== null && summary.status !== "checking")
+      ) {
+        return;
+      }
+      abortSummarizing();
+      const controller = new AbortController();
+      summarizing = controller;
+      const update = (state: SummaryState | null) => {
+        if (summarizing === controller) {
+          set({ summary: state });
+        }
+      };
+      void summarizeGame(
+        {
+          gameId,
+          analysis,
+          userColor: game.record.userColor,
+          result: game.record.result,
+          depth,
+          signal: controller.signal,
+          onUpdate: update,
+        },
+        { ...deps.coach, evaluations: deps.evaluations, analyse: coachSearch },
+      )
+        // An unexpected error: back to the button (decision K15).
+        .catch(() => update(null))
+        .finally(() => {
+          if (summarizing === controller) {
+            summarizing = null;
+          }
+        });
+    },
+
+    stopSummarizing() {
+      if (summarizing) {
+        abortSummarizing();
+        set({ summary: null });
+      }
+    },
+
     release() {
       loadToken++;
       dropAttempt();
       abortExplaining();
+      abortSummarizing();
       abortRunning();
       disposeEngine();
       set(INITIAL_DATA);

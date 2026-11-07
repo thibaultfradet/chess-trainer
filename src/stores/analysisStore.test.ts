@@ -80,6 +80,8 @@ let store: AnalysisStore;
 let sounds: SoundId[];
 /** Installed models answered to the coach; Ollama is offline by default. */
 let installedModels: () => Promise<string[]>;
+/** Answer of the coach, when online. */
+let chatAnswer: string;
 
 beforeEach(async () => {
   dbCounter += 1;
@@ -89,6 +91,7 @@ beforeEach(async () => {
   sounds = [];
   installedModels = () =>
     Promise.reject(new OllamaError("unavailable", "HTTP 500"));
+  chatAnswer = "Ton coup g6 était meilleur.";
   store = createAnalysisStore({
     games: createGamesRepo(db),
     settings: createSettingsRepo(db),
@@ -104,7 +107,7 @@ beforeEach(async () => {
     coach: {
       listModels: () => installedModels(),
       streamChat: async function* () {
-        yield "Ton coup g6 était meilleur.";
+        yield chatAnswer;
       },
       savedModel: () => Promise.resolve(undefined),
       coachTexts: createCoachTextsRepo(db),
@@ -548,5 +551,75 @@ describe("analysisStore coach", () => {
     await waitFor(() => store.getState().coach?.status === "done");
     store.getState().stopExplaining();
     expect(store.getState().coach?.status).toBe("done");
+  });
+});
+
+describe("analysisStore summary", () => {
+  it("summarizes the game with the template when Ollama is offline", async () => {
+    await analyseAt(0);
+    store.getState().summarize();
+    expect(store.getState().summary?.status).toBe("thinking");
+    await waitFor(() => store.getState().summary?.status === "done");
+    expect(store.getState().summary).toMatchObject({
+      notice: "offline",
+      text: expect.stringMatching(/^Précision : Blancs /),
+    });
+    expect(await db.coachTexts.count()).toBe(0);
+  });
+
+  it("streams the summary of the coach and caches it", async () => {
+    installedModels = () => Promise.resolve(["qwen3:8b"]);
+    chatAnswer = "Belle partie, bravo !";
+    await analyseAt(0);
+    store.getState().summarize();
+    await waitFor(() => store.getState().summary?.status === "done");
+    expect(store.getState().summary).toEqual({
+      status: "done",
+      text: "Belle partie, bravo !",
+      notice: null,
+    });
+    expect(await createCoachTextsRepo(db).get(GAME.id, -1, "qwen3:8b")).toBe(
+      "Belle partie, bravo !",
+    );
+  });
+
+  it("shows the cached summary of the current model", async () => {
+    installedModels = () => Promise.resolve(["qwen3:8b"]);
+    await analyseAt(0);
+    store.getState().showCachedSummary();
+    expect(store.getState().summary?.status).toBe("checking");
+    await waitFor(() => store.getState().summary?.status !== "checking");
+    expect(store.getState().summary).toBeNull();
+
+    await createCoachTextsRepo(db).put({
+      gameId: GAME.id,
+      ply: -1,
+      model: "qwen3:8b",
+      text: "Déjà résumée.",
+    });
+    store.getState().showCachedSummary();
+    await waitFor(() => store.getState().summary?.status === "done");
+    expect(store.getState().summary?.text).toBe("Déjà résumée.");
+  });
+
+  it("abandons a running summary and keeps a finished one", async () => {
+    let answer: (models: string[]) => void = () => undefined;
+    installedModels = () => new Promise((resolve) => (answer = resolve));
+    await analyseAt(0);
+    store.getState().summarize();
+    store.getState().stopSummarizing();
+    answer(["qwen3:8b"]);
+    await sleep(10);
+    expect(store.getState().summary).toBeNull();
+
+    installedModels = () => Promise.reject(new TypeError("offline"));
+    store.getState().summarize();
+    await waitFor(() => store.getState().summary?.status === "done");
+    store.getState().stopSummarizing();
+    expect(store.getState().summary?.status).toBe("done");
+
+    // Another game, or the same one reopened, starts without a summary.
+    await store.getState().load(GAME.id);
+    expect(store.getState().summary).toBeNull();
   });
 });
