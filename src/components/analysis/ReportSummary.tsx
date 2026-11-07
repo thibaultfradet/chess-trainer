@@ -17,24 +17,28 @@ export interface ReportSummaryProps {
   players: Record<Color, string>;
   /** « Indices : N · Annulations : N », games against the bot only. */
   assistance?: string | null;
+  /** The summary of the coach, at the top (decision K9). */
+  coachSummary?: ReactNode;
   /** The evaluation graph. */
   graph: ReactNode;
   onReview(): void;
 }
 
-// "Rapport" tab of the analysis page, docs/UI.md §4 and decisions R5 to R7:
-// opening, accuracy tiles heading the counters table (with the hints and
+// "Rapport" tab of the analysis page, docs/UI.md §4 and decisions R5 to R7,
+// K9: summary of the coach, opening, accuracy tiles heading the counters table (with the hints and
 // undos of a game against the bot), graph, review button.
 export function ReportSummary({
   analysis,
   players,
   assistance = null,
+  coachSummary = null,
   graph,
   onReview,
 }: ReportSummaryProps) {
   const opening = reportOpening(analysis.moves);
   return (
     <div className={styles.report}>
+      {coachSummary}
       {opening !== null && (
         <div className={styles.opening}>
           <span className={styles.caption}>{labels.opening}</span>

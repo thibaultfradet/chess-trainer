@@ -324,6 +324,11 @@ export const fr = {
         },
         graph: "Graphique d'évaluation",
         review: "Revoir les coups",
+        /** Summary of the coach, docs/UI.md decisions K9 to K15. */
+        summary: {
+          title: "Résumé du coach",
+          generate: "Générer le résumé",
+        },
         /** Under the accuracy tiles, games against the bot only. */
         assistance: (hints: number, undos: number) =>
           `Indices : ${hints} · Annulations : ${undos}`,

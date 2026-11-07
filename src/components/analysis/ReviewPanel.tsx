@@ -10,6 +10,7 @@ import {
 } from "../../stores/analysisStore.ts";
 import { Tabs, type TabItem } from "../common/Tabs.tsx";
 import { assistanceText } from "./analysisFormat.ts";
+import { CoachSummary } from "./CoachSummary.tsx";
 import { EvalGraph } from "./EvalGraph.tsx";
 import { MoveCard } from "./MoveCard.tsx";
 import { MoveList } from "./MoveList.tsx";
@@ -103,6 +104,7 @@ export function ReviewPanel({ game, analysis, moves, line }: ReviewPanelProps) {
               analysis={analysis}
               players={{ white: game.record.white, black: game.record.black }}
               assistance={assistanceText(game.record)}
+              coachSummary={<CoachSummary />}
               graph={
                 <EvalGraph
                   moves={analysis.moves}

@@ -1,0 +1,19 @@
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.caption {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.text {
+  white-space: pre-line;
+}
+
+.muted {
+  color: var(--text-muted);
+}
