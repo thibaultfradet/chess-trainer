@@ -132,6 +132,43 @@ export const fr = {
           `une menace de promotion ${ofPawn}`,
       },
     },
+    /** Template summary of a game without the coach, decision C32. */
+    summary: {
+      accuracy: (user: string, opponent: string) =>
+        `Ta précision : ${user}, contre ${opponent} pour ton adversaire.`,
+      userAccuracy: (user: string) => `Ta précision : ${user}.`,
+      /** `Blancs 87,4, Noirs 72,1` when the user's side is unknown. */
+      sidesAccuracy: (sides: string) => `Précision : ${sides}.`,
+      sideAccuracy: (side: string, accuracy: string) => `${side} ${accuracy}`,
+      opening: (name: string) => `Ouverture : ${name}.`,
+      errors: (counts: string) => `Tu as fait ${counts}.`,
+      noErrors: "Tu n'as fait aucune erreur notable : bravo !",
+      sideErrors: (side: string, counts: string) =>
+        `Les ${side} ont fait ${counts}.`,
+      sideNoErrors: (side: string) =>
+        `Les ${side} n'ont fait aucune erreur notable.`,
+      sides: { white: "Blancs", black: "Noirs" },
+      /** Errors in the order of the sentence: `1 gaffe`, `2 erreurs`. */
+      counts: {
+        blunder: (count: number) =>
+          `${count} ${count > 1 ? "gaffes" : "gaffe"}`,
+        mistake: (count: number) =>
+          `${count} ${count > 1 ? "erreurs" : "erreur"}`,
+        miss: (count: number) =>
+          `${count} ${count > 1 ? "occasions manquées" : "occasion manquée"}`,
+        inaccuracy: (count: number) =>
+          `${count} ${count > 1 ? "imprécisions" : "imprécision"}`,
+      },
+      /** `23. Fxe5 (Gaffe, meilleur coup Cf3)`. */
+      moment: (
+        number: string,
+        san: string,
+        classification: string,
+        best: string,
+      ) => `${number} ${san} (${classification}, meilleur coup ${best})`,
+      oneMoment: (moment: string) => `Le moment clé : ${moment}.`,
+      moments: (moments: string) => `Les moments clés : ${moments}.`,
+    },
   },
   classifications: {
     brilliant: "Brillant",

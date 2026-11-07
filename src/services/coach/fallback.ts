@@ -1,7 +1,14 @@
 // Template text when the coach is offline or its answer is rejected,
-// docs/COACH.md §5 and decisions C24, C25. Built from the facts only.
-import type { Role } from "chessops";
-import type { MotifFact, MoveFacts, PieceFact } from "../../domain/facts.ts";
+// docs/COACH.md §5 and decisions C24, C25, and template summary of a game,
+// decision C32. Built from the facts only.
+import type { Color, Role } from "chessops";
+import type {
+  MotifFact,
+  MoveFacts,
+  PieceFact,
+  Side,
+} from "../../domain/facts.ts";
+import type { GameFacts } from "../../domain/gameFacts.ts";
 import type { Classification } from "../../domain/types.ts";
 import { fr } from "../../i18n/fr.ts";
 
@@ -145,4 +152,106 @@ export function fallbackText(
     fr.pages.analysis.card.bestWas(facts.best.san),
     ...errorSentences(facts).slice(0, FALLBACK_MAX_SENTENCES),
   ].join(" ");
+}
+
+const summaryLabels = fr.coach.summary;
+
+const SIDE_COLORS: readonly { side: Side; color: Color }[] = [
+  { side: fr.coach.facts.sides.white, color: "white" },
+  { side: fr.coach.facts.sides.black, color: "black" },
+];
+
+/** Errors of the summary sentence, in its order (decision C32). */
+const SUMMARY_ERRORS = ["blunder", "mistake", "miss", "inaccuracy"] as const;
+
+const accuracyFormat = new Intl.NumberFormat("fr-FR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** Accuracy sentence, null without the accuracy of the user. */
+function accuracySentence(facts: GameFacts): string | null {
+  const format = (side: Side) => {
+    const accuracy = facts.accuracy[side];
+    return accuracy === undefined ? null : accuracyFormat.format(accuracy);
+  };
+  if (facts.userSide !== undefined) {
+    const opponent = SIDE_COLORS.find(({ side }) => side !== facts.userSide)!;
+    const user = format(facts.userSide);
+    const other = format(opponent.side);
+    if (user === null) {
+      return null;
+    }
+    return other === null
+      ? summaryLabels.userAccuracy(user)
+      : summaryLabels.accuracy(user, other);
+  }
+  const sides = SIDE_COLORS.flatMap(({ side, color }) => {
+    const accuracy = format(side);
+    return accuracy === null
+      ? []
+      : [summaryLabels.sideAccuracy(summaryLabels.sides[color], accuracy)];
+  });
+  return sides.length === 0
+    ? null
+    : summaryLabels.sidesAccuracy(sides.join(", "));
+}
+
+/** `1 gaffe, 2 erreurs et 3 imprécisions`, null without any error. */
+function errorCounts(counts: Record<string, number>): string | null {
+  const parts = SUMMARY_ERRORS.flatMap((classification) => {
+    const count = counts[fr.classifications[classification]] ?? 0;
+    return count > 0 ? [summaryLabels.counts[classification](count)] : [];
+  });
+  return parts.length === 0 ? null : list(parts);
+}
+
+/** Errors sentences: the user's, or one per side when it is unknown. */
+function errorsSentences(facts: GameFacts): string[] {
+  if (facts.userSide !== undefined) {
+    const counts = errorCounts(facts.counts[facts.userSide]);
+    return [
+      counts === null ? summaryLabels.noErrors : summaryLabels.errors(counts),
+    ];
+  }
+  return SIDE_COLORS.map(({ side, color }) => {
+    const counts = errorCounts(facts.counts[side]);
+    const name = summaryLabels.sides[color];
+    return counts === null
+      ? summaryLabels.sideNoErrors(name)
+      : summaryLabels.sideErrors(name, counts);
+  });
+}
+
+/** Key moments sentence, null without any. */
+function momentsSentence(facts: GameFacts): string | null {
+  const moments = facts.keyMoments.map((moment) =>
+    summaryLabels.moment(
+      moment.number,
+      moment.played.san,
+      moment.played.classification,
+      moment.best,
+    ),
+  );
+  if (moments.length === 0) {
+    return null;
+  }
+  return moments.length === 1
+    ? summaryLabels.oneMoment(moments[0]!)
+    : summaryLabels.moments(list(moments));
+}
+
+/**
+ * Template summary of a game (decision C32): accuracy, opening, errors and
+ * key moments, each sentence left out when it has nothing to say.
+ */
+export function summaryFallbackText(facts: GameFacts): string {
+  return [
+    accuracySentence(facts),
+    facts.opening === undefined ? null : summaryLabels.opening(facts.opening),
+    ...errorsSentences(facts),
+    momentsSentence(facts),
+  ]
+    .filter((sentence) => sentence !== null)
+    .join(" ");
 }

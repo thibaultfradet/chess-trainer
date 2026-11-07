@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { MotifFact, PieceFact } from "../../domain/facts.ts";
-import { fallbackText } from "./fallback.ts";
-import { blunderFacts, ROOK_A1 } from "./testFacts.ts";
+import type { KeyMomentFact } from "../../domain/gameFacts.ts";
+import { fallbackText, summaryFallbackText } from "./fallback.ts";
+import { blunderFacts, ROOK_A1, summaryFacts } from "./testFacts.ts";
 
 describe("fallbackText", () => {
   it("gives the best move and the allowed fork", () => {
@@ -144,5 +145,114 @@ describe("fallbackText", () => {
     expect(fallbackText(blunderFacts(), "excellent")).toBe(
       "C'était le seul bon coup : bien vu !",
     );
+  });
+});
+
+describe("summaryFallbackText", () => {
+  const moment = (
+    number: string,
+    san: string,
+    classification: string,
+    best: string,
+  ): KeyMomentFact => ({
+    number,
+    side: number.endsWith(".") ? "blancs" : "noirs",
+    played: { san, classification },
+    best,
+    winBefore: 60,
+    winAfter: 30,
+    winLoss: 30,
+    allowed: [],
+    missed: [],
+    hanging: [],
+  });
+
+  it("gives the accuracy, the opening, the errors and the key moment", () => {
+    expect(summaryFallbackText(summaryFacts())).toBe(
+      "Ta précision : 72,1, contre 87,4 pour ton adversaire. Ouverture : " +
+        "Ruy Lopez. Tu as fait 1 gaffe. Le moment clé : 40. Rd2 (Gaffe, " +
+        "meilleur coup Ta4).",
+    );
+  });
+
+  it("lists the errors by gravity and the key moments in game order", () => {
+    const facts = summaryFacts({
+      userSide: "noirs",
+      opening: undefined,
+      accuracy: { noirs: 64 },
+      counts: {
+        blancs: { Gaffe: 4 },
+        noirs: {
+          Imprécision: 3,
+          "Occasion manquée": 1,
+          Erreur: 2,
+          Gaffe: 1,
+          Bon: 5,
+        },
+      },
+      keyMoments: [
+        moment("12…", "Fxe5", "Gaffe", "Cf6"),
+        moment("31…", "Txd4", "Erreur", "Dd2"),
+      ],
+    });
+    expect(summaryFallbackText(facts)).toBe(
+      "Ta précision : 64,0. Tu as fait 1 gaffe, 2 erreurs, 1 occasion " +
+        "manquée et 3 imprécisions. Les moments clés : 12… Fxe5 (Gaffe, " +
+        "meilleur coup Cf6) et 31… Txd4 (Erreur, meilleur coup Dd2).",
+    );
+  });
+
+  it("congratulates the user without any error", () => {
+    const facts = summaryFacts({
+      result: undefined,
+      opening: undefined,
+      accuracy: {},
+      counts: { blancs: { "Meilleur coup": 20 }, noirs: { Gaffe: 2 } },
+      keyMoments: [],
+    });
+    expect(summaryFallbackText(facts)).toBe(
+      "Tu n'as fait aucune erreur notable : bravo !",
+    );
+  });
+
+  it("talks about both sides when the user's side is unknown", () => {
+    const facts = summaryFacts({
+      userSide: undefined,
+      counts: { blancs: { Erreur: 1 }, noirs: { Bon: 3 } },
+      keyMoments: [
+        moment("5.", "Cg5", "Erreur", "O-O"),
+        moment("9…", "Dh4", "Imprécision", "d5"),
+        moment("20.", "Txa7", "Gaffe", "Tc1"),
+      ],
+    });
+    expect(summaryFallbackText(facts)).toBe(
+      "Précision : Blancs 72,1, Noirs 87,4. Ouverture : Ruy Lopez. Les " +
+        "Blancs ont fait 1 erreur. Les Noirs n'ont fait aucune erreur " +
+        "notable. Les moments clés : 5. Cg5 (Erreur, meilleur coup O-O), " +
+        "9… Dh4 (Imprécision, meilleur coup d5) et 20. Txa7 (Gaffe, " +
+        "meilleur coup Tc1).",
+    );
+  });
+
+  it("leaves out the accuracy of a side without any", () => {
+    expect(
+      summaryFallbackText(
+        summaryFacts({
+          userSide: undefined,
+          opening: undefined,
+          accuracy: { noirs: 50 },
+          counts: { blancs: {}, noirs: {} },
+          keyMoments: [],
+        }),
+      ),
+    ).toBe(
+      "Précision : Noirs 50,0. Les Blancs n'ont fait aucune erreur notable. " +
+        "Les Noirs n'ont fait aucune erreur notable.",
+    );
+    expect(
+      summaryFallbackText(
+        summaryFacts({ opening: undefined, accuracy: { noirs: 50 } }),
+      ),
+    ).not.toContain("précision");
   });
 });
