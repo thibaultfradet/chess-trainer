@@ -417,8 +417,10 @@ Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
   `--border` désactivé, pastille blanche), activé par défaut (réglage
   `soundEnabled`), confirmation « Réglage enregistré ».
 - **F3.** Focus clavier : règle globale `:focus-visible`, contour de 2 px
-  `--accent-hover` décalé de 2 px ; rentré (décalage négatif) dans les boutons
-  segmentés, les onglets et les listes qui défilent, pour ne pas être coupé.
+  `--accent-hover` décalé de 2 px. Pour qu'il ne soit jamais coupé : autour du
+  groupe entier pour les boutons segmentés (l'option qui a le focus est la verte,
+  le contour y serait peu visible), rentré (décalage négatif) dans la liste des
+  coups, et marge de 4 px de chaque côté de l'onglet Rapport.
 - **F4.** Transitions : token `--transition` (150 ms `ease`) sur la couleur, le
   fond et la bordure des éléments interactifs (boutons, liens, onglets, options,
   lignes de liste). Modales : fondu et montée de 8 px en 200 ms à l'ouverture.
