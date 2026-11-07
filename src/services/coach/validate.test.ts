@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { blunderFacts } from "./testFacts.ts";
+import { blunderFacts, summaryFacts } from "./testFacts.ts";
 import {
   allowedTokens,
+  summaryAllowedTokens,
   completePart,
   inventedMove,
   isValidAnswer,
@@ -88,5 +89,36 @@ describe("isValidAnswer", () => {
 
   it("accepts an answer citing only the facts", () => {
     expect(isValidAnswer("Ta4 gagnait le cavalier d4.", allowed)).toBe(true);
+  });
+});
+
+describe("summaryAllowedTokens", () => {
+  const summary = summaryAllowedTokens(summaryFacts());
+
+  it("accepts the played and best moves of the key moments, and threats", () => {
+    expect(
+      inventedMove(
+        "Au 40e coup, Rd2 était une gaffe : il fallait Ta4, et tu n'as pas " +
+          "paré Cc2+ qui gagnait la tour a1 après Rd1 Cxa1.",
+        summary,
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects the moves of the lines, which are not in the summary facts", () => {
+    expect(inventedMove("Ta4 puis Ta6.", summary)).toBe("Ta6");
+    expect(inventedMove("Rd2 permet Cb3+.", summary)).toBe("Cb3+");
+  });
+
+  it("accepts the squares of the facts only", () => {
+    expect(inventedMove("Le cavalier b3 attaque d2.", summary)).toBeNull();
+    expect(inventedMove("Le pion h7 tombe.", summary)).toBe("h7");
+  });
+
+  it("has no move without any key moment", () => {
+    const empty = summaryAllowedTokens(summaryFacts({ keyMoments: [] }));
+    expect(empty.moves.size).toBe(0);
+    expect(isValidAnswer("Belle partie, bravo !", empty)).toBe(true);
+    expect(isValidAnswer("Belle partie, Cf3 !", empty)).toBe(false);
   });
 });

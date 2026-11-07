@@ -1,7 +1,8 @@
 // Validation of the coach's answer, docs/COACH.md §4 and decisions C20 to
 // C23: every token that looks like a move, in French or English notation,
-// must come from the facts.
+// must come from the facts. Same rules for the game summary (decision C31).
 import type { MoveFacts } from "../../domain/facts.ts";
+import type { GameFacts } from "../../domain/gameFacts.ts";
 
 const PIECE = "[KQRBNDTFC]";
 const SQUARE = "[a-h][1-8]";
@@ -36,24 +37,48 @@ export interface AllowedTokens {
   squares: ReadonlySet<string>;
 }
 
+/** Moves and every square written in the facts (decision C21). */
+function tokensOf(moves: readonly string[], facts: object): AllowedTokens {
+  return {
+    moves: new Set(moves.map(normalizeMove)),
+    squares: new Set(JSON.stringify(facts).match(ANY_SQUARE) ?? []),
+  };
+}
+
 /**
  * Moves of the facts (played, best, best line, reply, threat) and every
  * square written in them (decisions C20, C21).
  */
 export function allowedTokens(facts: MoveFacts): AllowedTokens {
-  const moves = [
-    facts.played.san,
-    facts.best.san,
-    ...facts.best.pv,
-    ...(facts.reply ? [facts.reply.san, ...facts.reply.pv] : []),
-    ...(facts.threatIgnored
-      ? [facts.threatIgnored.san, ...facts.threatIgnored.pv]
-      : []),
-  ];
-  return {
-    moves: new Set(moves.map(normalizeMove)),
-    squares: new Set(JSON.stringify(facts).match(ANY_SQUARE) ?? []),
-  };
+  return tokensOf(
+    [
+      facts.played.san,
+      facts.best.san,
+      ...facts.best.pv,
+      ...(facts.reply ? [facts.reply.san, ...facts.reply.pv] : []),
+      ...(facts.threatIgnored
+        ? [facts.threatIgnored.san, ...facts.threatIgnored.pv]
+        : []),
+    ],
+    facts,
+  );
+}
+
+/**
+ * Moves of the game facts (played and best move of each key moment, its
+ * ignored threat) and every square written in them (decision C31).
+ */
+export function summaryAllowedTokens(facts: GameFacts): AllowedTokens {
+  return tokensOf(
+    facts.keyMoments.flatMap((moment) => [
+      moment.played.san,
+      moment.best,
+      ...(moment.threatIgnored
+        ? [moment.threatIgnored.san, ...moment.threatIgnored.pv]
+        : []),
+    ]),
+    facts,
+  );
 }
 
 /**
