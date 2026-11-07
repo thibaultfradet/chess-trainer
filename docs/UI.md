@@ -142,8 +142,19 @@ Mes pseudos (Chess.com, Lichess), profondeur d'analyse (14 / 18 / 22), modèle O
 
 ## 8. Sons
 
-Reportés en **phase 4**. Des sons libres de droits candidats (CC0) seront soumis à
-l'écoute de l'utilisateur avant intégration. Aucun son avant cela.
+Sons courts **CC0** dans `public/sounds/` (sources, auteur et licence de chaque
+fichier dans `public/sounds/LICENSE.md`) : coup, capture, échec, roque, promotion,
+début de partie, fin de partie, coup refusé. Ils sont coupés par le réglage
+« Sons activés » (F2). Si un coup en combine plusieurs : échec > promotion > roque >
+capture > coup. Déclenchement :
+
+- **Jouer** : début de partie, chaque coup (le tien et celui du bot), fin de partie.
+- **Analyse** : un son par pas (◀ ▶, ← →) ; aucun son lors d'un saut (Début, Fin,
+  clic dans la liste des coups ou dans le graphique).
+- **Réessayer** : coup accepté, son du coup ; coup refusé, son « coup refusé ».
+
+Choix initial fait en l'absence de l'utilisateur (décisions S1 à S7) : les sons
+peuvent être remplacés en gardant les mêmes noms de fichiers.
 
 ## Décisions (validées le 2026-10-24) : import PGN et page Parties
 
@@ -430,3 +441,33 @@ Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
   pièces de chessground.
 - **F6.** « Sans pendule » sur deux lignes à 1024 px (page Jouer) : laissé tel
   quel (pas de débordement).
+
+## Décisions (2026-10-24) : sons (phase 4)
+
+Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
+
+- **S1.** Sons choisis dans deux packs CC0 de Kenney (kenney.nl), copiés tels quels
+  et renommés, en `.ogg` de 5 à 12 Ko : *Impact Sounds* (coup : bois léger ;
+  capture : bois lourd ; échec : métal léger ; roque : planche ; fin de partie :
+  cloche) et *Interface Sounds* (promotion, début de partie, coup refusé).
+  Correspondance exacte des fichiers dans `public/sounds/LICENSE.md`. L'écoute
+  préalable prévue à l'origine n'a pas eu lieu : l'utilisateur peut les remplacer.
+- **S2.** Lecture par Web Audio : les huit fichiers sont téléchargés et décodés au
+  démarrage de l'application, chaque lecture crée une source (sons superposables,
+  sans latence). Le contexte audio est réveillé au premier clic ou à la première
+  touche (règle des navigateurs). Un son qui n'a pas pu être chargé reste muet.
+  Volume du fichier, sans réglage de volume.
+- **S3.** Réglage suivi en direct (changement pris en compte sans recharger) ; rien
+  ne joue tant qu'il n'est pas lu.
+- **S4.** Page Jouer : le coup qui termine la partie (mat, pat, nulle) joue son son
+  puis celui de fin de partie, en même temps ; l'abandon et la perte au temps jouent
+  la fin de partie. « Annuler le coup » est muet.
+- **S5.** Page Analyse : le pas en arrière joue le son du coup repris (celui qu'on
+  quitte). Le clic dans la liste des coups est traité comme un saut (muet), comme le
+  graphique. Les prévisualisations de la variante et « Voir le meilleur coup » sont
+  muettes.
+- **S6.** Mode Réessayer : le son est joué au verdict (après l'évaluation), pas au
+  moment où la pièce est posée ; rien si l'évaluation est abandonnée (navigation).
+- **S7.** « Coup illégal » : l'échiquier n'accepte que les coups légaux (la pièce
+  revient à sa case sans événement), le son « coup refusé » ne sert donc qu'au mode
+  Réessayer.
