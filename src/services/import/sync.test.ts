@@ -146,6 +146,38 @@ describe("syncGames", () => {
     expect(game?.userColor).toBe("white");
   });
 
+  it("remembers the username once the platform has found it", async () => {
+    await syncGames({
+      platform: "lichess",
+      username: "alice",
+      mode: { kind: "period", period: "all" },
+      fetch: fakeLichess([first]),
+      db,
+    });
+    expect(await loadUsernames(db)).toEqual({ chesscom: "", lichess: "alice" });
+    const [game] = await db.games.toArray();
+    expect(game?.userColor).toBe("white");
+  });
+
+  it("does not remember an unknown username, nor one of a failed import", async () => {
+    const notFound = await syncGames({
+      platform: "chesscom",
+      username: "alcie",
+      mode: { kind: "period", period: "all" },
+      fetch: () => Promise.resolve(new Response("", { status: 404 })),
+      db,
+    });
+    expect(notFound.end).toEqual({ kind: "failed", error: "userNotFound" });
+    await syncGames({
+      platform: "lichess",
+      username: "alice",
+      mode: { kind: "period", period: "all" },
+      fetch: () => Promise.reject(new TypeError("offline")),
+      db,
+    });
+    expect(await loadUsernames(db)).toEqual({ chesscom: "", lichess: "" });
+  });
+
   it("does not record a failed or cancelled import", async () => {
     const failed = await syncGames({
       platform: "chesscom",

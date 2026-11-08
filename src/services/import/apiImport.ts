@@ -26,6 +26,11 @@ export interface ApiImportOptions {
   onProgress?: (progress: ApiImportProgress) => void;
   /** Called before each 60 s wait following a 429 response. */
   onRateLimited?: () => void;
+  /**
+   * Called once the platform has answered for the username (first
+   * successful response), before any game is stored.
+   */
+  onUserFound?: () => Promise<void>;
   fetch?: typeof fetch;
   sleep?: Sleep;
   db?: ChessTrainerDb;
@@ -45,7 +50,11 @@ export interface ApiImportResult {
 export interface ApiImportContext {
   /** Updated in place as games are stored. */
   summary: ImportSummary;
-  usernames: string[];
+  /**
+   * To call on the first successful response: runs `onUserFound`, then
+   * resolves with « Mes pseudos », which colors the stored games.
+   */
+  userFound: () => Promise<string[]>;
   db: ChessTrainerDb;
 }
 
@@ -57,8 +66,11 @@ export async function runApiImport(
   const db = options.db ?? defaultDb;
   const summary = emptySummary();
   try {
-    const usernames = usernameList(await loadUsernames(db));
-    await body({ summary, usernames, db });
+    const userFound = async () => {
+      await options.onUserFound?.();
+      return usernameList(await loadUsernames(db));
+    };
+    await body({ summary, userFound, db });
     return { summary, end: { kind: "done" } };
   } catch (error) {
     if (isAbortError(error) || options.signal?.aborted) {

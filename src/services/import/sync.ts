@@ -129,8 +129,10 @@ const IMPORTERS: Record<
 /**
  * Imports the games of a username and, when the import completes, records
  * its start as the last successful import. An update without a previous
- * import covers the whole history. The username is first remembered (see
- * `rememberUsername`) so that the user color of the games is known.
+ * import covers the whole history. The username is remembered (see
+ * `rememberUsername`) once the platform has found it, before any game is
+ * stored, so that the user color of the games is known; an unknown, failed
+ * or cancelled username is not (docs/UI.md decision I13).
  */
 export async function syncGames(
   options: SyncOptions,
@@ -138,12 +140,16 @@ export async function syncGames(
   const { platform, mode, now = Date.now, ...rest } = options;
   const db = options.db ?? defaultDb;
   const startedAt = now();
-  await rememberUsername(platform, options.username, db);
   const since =
     mode.kind === "period"
       ? periodStart(mode.period, startedAt)
       : await updateStart(platform, options.username, db);
-  const result = await IMPORTERS[platform]({ ...rest, since, db });
+  const result = await IMPORTERS[platform]({
+    ...rest,
+    since,
+    db,
+    onUserFound: () => rememberUsername(platform, options.username, db),
+  });
   if (result.end.kind === "done") {
     await recordSync(platform, options.username, startedAt, db);
   }

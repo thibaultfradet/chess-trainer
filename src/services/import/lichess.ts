@@ -83,7 +83,7 @@ function toApiGame(pgn: string): ApiGame {
 export function importLichessGames(
   options: ApiImportOptions,
 ): Promise<ApiImportResult> {
-  return runApiImport(options, async ({ summary, usernames, db }) => {
+  return runApiImport(options, async ({ summary, userFound, db }) => {
     const response = await apiGet(
       lichessGamesUrl(options.username, options.since),
       {
@@ -97,6 +97,7 @@ export function importLichessGames(
     if (!response.body) {
       throw new ApiError("http", "Empty body");
     }
+    const usernames = await userFound();
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     const splitter = createPgnStreamSplitter();

@@ -104,11 +104,12 @@ export function importChesscomGames(
     fetch: options.fetch,
     sleep: options.sleep,
   };
-  return runApiImport(options, async ({ summary, usernames, db }) => {
+  return runApiImport(options, async ({ summary, userFound, db }) => {
     const all = arrayField(
       await getJson(archivesUrl(options.username), fetchOptions),
       "archives",
     ).filter((url): url is string => typeof url === "string");
+    const usernames = await userFound();
     const archives = archivesSince(all, options.since);
     let received = 0;
     for (const [i, url] of archives.entries()) {
