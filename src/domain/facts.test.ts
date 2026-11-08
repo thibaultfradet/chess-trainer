@@ -121,6 +121,24 @@ describe("buildMoveFacts", () => {
     expect(facts.missed).toEqual([]);
   });
 
+  it("leaves out an allowed mate that already stood before the move", () => {
+    // Black to move, with the engine announcing a mate in 2 against Black
+    // in P0 (made-up evaluation): the mate after ...Kh8 already stood.
+    const fen = "6k1/5ppp/8/8/8/8/8/R5K1 b - - 0 1";
+    const facts = buildMoveFacts({
+      ply: 2,
+      move: classified(fen, "g8h8", "best", 0, 0),
+      evalBefore: {
+        fen,
+        depth: 18,
+        lines: [line({ kind: "mate", value: 2 }, ["g8h8", "a1a8"])],
+      },
+      bestLineAfter: line({ kind: "mate", value: 1 }, ["a1a8"]),
+      threat: null,
+    });
+    expect(facts.allowed).toEqual([]);
+  });
+
   it("reports a missed mate", () => {
     // White to move: Ra8# was there, Kf1 was played.
     const fen = "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1";

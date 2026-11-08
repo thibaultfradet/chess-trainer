@@ -420,9 +420,12 @@ export function buildMoveFacts({
         materialDelta: reply.materialDelta,
       };
     }
+    // A mate of the opponent already announced in P0 was not allowed by
+    // the move (decision C5).
+    const mateStood = mateMotif(move.fenBefore, bestLine, opponent).length > 0;
     facts.allowed = [
       ...lineMotifs(after, replyUci),
-      ...mateMotif(fenAfter, bestLineAfter, opponent),
+      ...(mateStood ? [] : mateMotif(fenAfter, bestLineAfter, opponent)),
     ].sort(byMotifOrder);
   }
 
