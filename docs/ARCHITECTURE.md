@@ -7,8 +7,8 @@
 │  UI React (pages, composants)                                                         │
 │     │                     │                        │                                  │
 │  Stores Zustand     Services                   Domaine pur (TS, testé)                │
-│  (partie, analyse,  ├─ engine/  ──► Web Worker Stockfish (WASM, NNUE, threads)       │
-│   réglages)         ├─ db/      ──► IndexedDB (Dexie)                                 │
+│  (analyse, jeu)     ├─ engine/  ──► Web Worker Stockfish (WASM, NNUE, threads)       │
+│                     ├─ db/      ──► IndexedDB (Dexie)                                 │
 │                     ├─ import/  ──► api.chess.com, lichess.org (fetch direct, CORS ok)│
 │                     └─ coach/   ──► /ollama (proxy Vite) ──► localhost:11434          │
 │                    domain/: winPercent, accuracy, classify, tactics, facts, openings  │
@@ -23,34 +23,54 @@ unitairement. Les services font les entrées/sorties ; l'UI ne fait qu'afficher.
 
 ```
 src/
-  app/            App.tsx, routes, layout global
-  pages/          AnalysisPage, GamesPage, PlayPage, SettingsPage
+  main.tsx
+  app/            App.tsx (routes), AppLayout, Sidebar, useOllamaStatus, useOllamaModels
+  pages/          AnalysisPage, GamesPage, PlayPage, SettingsPage, EngineDebugPage
+  i18n/           fr.ts (textes de l'interface), notation.ts (notation française)
   components/
-    board/        Board (wrapper chessground), EvalBar, MoveArrows
-    analysis/     ReportSummary, MoveList, EvalGraph, MoveCard, RetryPanel
-    coach/        CoachBubble
-    play/         Clock, HintButton, PlayControls
-    common/       Button, Icon, Tabs, Modal…
+    board/        Board (wrapper chessground), BoardArea, EvalBar, PlayerStrip
+    analysis/     AnalysisPanel, ReviewPanel, ReportSummary, MoveList, EvalGraph,
+                  MoveCard, RetryPanel, NavigationBar, CoachText, CoachSummary
+    games/        ImportModal, ApiImportForm, ImportSummaryView, GamesFilterBar,
+                  GamesTable, gameFilters, gameFormat
+    play/         SetupPanel, TierList, GamePanel, PlayMoveList, Clock,
+                  ResultActions, useLeaveGuard
+    common/       Button, Modal, Tabs, SegmentedControl, Switch, NavIcon,
+                  IsolationBanner…
   icons/          icônes de classification (SVG maison)
   domain/
-    winPercent.ts accuracy.ts classify.ts openings.ts material.ts
-    tactics/      un fichier par motif + index.ts
-    facts.ts      construction des faits pour le coach
+    winPercent.ts accuracy.ts classify.ts openings.ts material.ts see.ts
+    position.ts retry.ts types.ts
+    openings.data.json  index des ouvertures, généré par scripts/build-openings.mjs
+    tactics/      un fichier par motif + index.ts, lines.ts, types.ts
+    facts.ts      construction des faits d'un coup pour le coach
+    gameFacts.ts  construction des faits d'une partie (résumé du coach)
+    play/         tiers, clock, gameEnd, hint, undo, pgn (partie contre le bot)
   services/
-    engine/       stockfish.worker.ts, EngineClient.ts (file d'attente UCI typée)
-    db/           schema.ts (Dexie), repositories
-    import/       chesscom.ts, lichess.ts, pgn.ts
-    coach/        ollamaClient.ts, prompt.ts, fallback.ts, validate.ts
+    engine/       stockfishWorker.ts (lance le Worker Stockfish), EngineClient.ts
+                  (file d'attente UCI typée), uciParser.ts
+    analysis/     analyzeGame.ts (pipeline d'analyse et cache)
+    db/           schema.ts (Dexie), repositories (*Repo.ts)
+    import/       pgn.ts, importGames.ts, chesscom.ts, lichess.ts, http.ts,
+                  apiImport.ts, sync.ts, usernames.ts
+    coach/        ollamaClient.ts, prompt.ts, fallback.ts, validate.ts,
+                  explainMove.ts, summarizeGame.ts
+    play/         botGame.ts (enregistrement des parties contre le bot)
     sound/        sons des coups
-  stores/         gameStore, analysisStore, settingsStore, playStore
+  stores/         analysisStore, playStore
   styles/         variables.css (tokens du thème), global.css
 public/
-  stockfish/      fichiers .js/.wasm/.nnue copiés depuis node_modules
-  pieces/cburnett/
-  sounds/
-data/openings/    TSV lichess chess-openings (a.tsv … e.tsv)
+  stockfish/      stockfish-<version>.js et .wasm (réseau NNUE intégré), copiés
+                  depuis node_modules par scripts/copy-stockfish.mjs (postinstall),
+                  non versionnés
+  sounds/         sons CC0 et LICENSE.md
+scripts/          copy-stockfish.mjs, build-openings.mjs
+data/openings/    TSV lichess chess-openings (a.tsv … e.tsv), COPYING.txt, README.md
 docs/
 ```
+
+Les pièces cburnett ne sont pas copiées dans `public/` : elles viennent de la
+feuille de style `@lichess-org/chessground/assets/chessground.cburnett.css`.
 
 ## Points techniques
 
@@ -60,27 +80,27 @@ docs/
   sinon bannière d'erreur explicite.
   ⚠️ Avec `require-corp`, les `fetch` vers api.chess.com / lichess.org restent permis
   (requêtes CORS), mais les images externes (avatars) seraient bloquées : on n'en
-  affiche pas, ou on passe en `credentialless` (question ouverte Q3).
+  affiche pas (décision Q3).
 - **Moteur** : un `EngineClient` par instance de Worker. File d'attente de commandes
   UCI, annulation (`stop`), parsing `info … multipv … score cp|mate … pv …` vers des
   types. Options : `Threads = max(1, hardwareConcurrency - 1)`, `Hash = 256`,
-  `MultiPV = 2` pour l'analyse.
+  `UCI_ShowWDL = false`, `MultiPV = 2` pour l'analyse.
   Deux instances pendant le jeu contre le bot : une bridée (bot) et une à pleine force
   (barre d'évaluation et indices).
 - **Évaluations** : toujours stockées du point de vue des Blancs ; le domaine les
   convertit au point de vue du joueur au trait.
-- **Cache** : clé d'analyse = `hash(PGN normalisé) + profondeur + version de
-  l'algorithme`. Une nouvelle version des seuils invalide les classifications, mais
+- **Cache** : clé d'analyse = `identifiant de la partie + profondeur + version de
+  l'algorithme` (`ALGO_VERSION`). Une nouvelle version des seuils invalide les classifications, mais
   pas les évaluations brutes, qui sont stockées séparément.
 
 ## Schéma IndexedDB (Dexie)
 
 | Table | Clé | Index | Contenu |
 |---|---|---|---|
-| `games` | `id` (plateforme:idSource ou hash PGN) | platform, timeClass, result, playedAt, userColor | métadonnées + PGN |
+| `games` | `id` : `chesscom:<id>` ou `lichess:<id>` (import API), `pgn:<SHA-256>` (import manuel : en-têtes White, Black, Date, Result et coups SAN de la ligne principale), `bot:<uuid>` (partie contre le bot) | platform, timeClass, result, playedAt, userColor | métadonnées + PGN |
 | `evaluations` | `[fen+depth]` (FEN sans le numéro de coup complet, 6ᵉ champ ; compteur des 50 coups conservé) | — | lignes MultiPV brutes du moteur |
 | `analyses` | `[gameId+depth+algoVersion]` | gameId | classification, précision, compteurs |
-| `coachTexts` | `[gameId+ply+model]` | — | explications générées |
+| `coachTexts` | `[gameId+ply+model]` | — | explications générées ; `ply = -1` pour le résumé de la partie (COACH C33) |
 | `settings` | `key` | — | réglages utilisateur |
 
 ## Phases et découpage en tickets
@@ -122,7 +142,8 @@ Légende : **S** = séquentiel sur `main` (projet board `chess-trainer`) ;
 ## Décisions (validées le 2026-10-24)
 
 - **Q1. Routage** : react-router (MIT). Routes : `/parties`, `/analyse/:gameId`,
-  `/jouer`, `/reglages`.
+  `/jouer`, `/reglages` ; `/` redirige vers `/parties`. Une page de diagnostic du
+  moteur, `/debug/moteur`, n'est pas liée dans la navigation.
 - **Q2. Langue** : identifiants et commentaires en anglais ; textes de l'interface
   en français, centralisés dans `src/i18n/fr.ts` (objet typé, sans lib i18n).
 - **Q3. COEP** : `require-corp`, pas d'avatars ni d'images externes.
