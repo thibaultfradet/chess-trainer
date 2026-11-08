@@ -171,7 +171,8 @@ peuvent être remplacés en gardant les mêmes noms de fichiers.
   pastille neutre affichant le score (`1-0`, `0-1`, `½-½`).
 - **U2.** Pastille : point coloré avec infobulle (Victoire / Nulle / Défaite) ; pas
   de pastille pour un résultat `*`.
-- **U3.** Tableau Date / Plateforme / Cadence / Adversaire / Résultat ; date
+- **U3.** Tableau Date / Plateforme / Cadence / Adversaire / Résultat (colonne
+  Précision ajoutée par U9) ; date
   `15/03/2024` ; « Analyser » en bouton secondaire ; pas de suppression.
   Liste vide : « Aucune partie importée. Cliquez sur « Importer » pour commencer. »
 - **U4.** Modale `<dialog>` native « Importer des parties », bouton « Fermer » ;
@@ -288,7 +289,8 @@ Options recommandées appliquées en l'absence de l'utilisateur, à relire.
   doublons qui en résultent s'affichent normalement dans le résumé.
 - **I3.** Si le champ « Mes pseudos » de la plateforme est vide, le pseudo de
   l'import y est enregistré (couleur des parties recalculée, comme D5). Un
-  pseudo déjà enregistré n'est jamais remplacé.
+  pseudo déjà enregistré n'est jamais remplacé. Moment de l'enregistrement :
+  voir I13.
 - **I4.** Textes : libellés « Plateforme », « Pseudo », « Période » ; périodes
   « 1 mois », « 3 mois », « 12 mois », « Tout ». Progression : « Chess.com :
   recherche des archives… », « Chess.com : archive 3 / 12 », « Lichess :
@@ -497,3 +499,20 @@ Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
   affiché d'un onglet à l'autre.
 - **K15.** Erreur inattendue : retour au bouton. État dans `analysisStore`,
   composant `components/analysis/CoachSummary.tsx`.
+
+## Décisions (2026-10-24) : revue finale (phase 4)
+
+Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
+
+- **U9.** Liste des parties (précise le §5) : colonne « Précision » après
+  « Résultat ». Elle donne la précision de l'utilisateur (« 87,4 »), ou celles
+  des deux camps « Blancs – Noirs » (« 87,4 – 72,1 ») si sa couleur est inconnue,
+  comme la colonne Adversaire (U1) ; « — » pour un camp sans précision. Seule
+  compte l'analyse à la profondeur des réglages (B5) : sans elle, la cellule est
+  vide. Chiffres tabulaires. Le bouton secondaire devient « Voir le rapport »
+  quand cette analyse existe, « Analyser » sinon.
+- **I13.** Le pseudo de l'import (I3) n'est enregistré qu'une fois trouvé par la
+  plateforme, c'est-à-dire à sa première réponse réussie, avant l'enregistrement
+  des parties (dont il donne la couleur). Pseudo introuvable, erreur (réseau,
+  limite de requêtes…) ou annulation avant cette réponse : il n'est pas
+  enregistré.

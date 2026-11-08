@@ -28,7 +28,7 @@ affiche sous la forme « ≈ 1600 ».
   instantanément.
 - **Annuler le coup** : annule ton dernier coup et la réponse du bot. Possible sans
   limite. Compté et affiché dans le rapport final. Pendant la réflexion du bot, il
-  n'annule que ton coup et interrompt sa recherche (comportement du code, à relire).
+  n'annule que ton coup et interrompt sa recherche (décision B22).
 - **Barre d'évaluation** masquable (bouton œil), masquée par défaut pendant la
   partie. Elle est calculée par une 2ᵉ instance de Stockfish à pleine force.
 - Fin de partie (mat, pat, abandon, temps, nulle par répétition / 50 coups /
@@ -101,3 +101,10 @@ Recommandations appliquées par défaut, l'utilisateur étant absent : **à reli
   30+0 Classique).
 - **B21.** L'enregistrement des pseudos (Réglages) ne recalcule pas la couleur
   des parties contre le bot : elle est connue dès la partie.
+
+## Décisions (2026-10-24) : revue finale (phase 4)
+
+Option recommandée, appliquée en l'absence de l'utilisateur, à relire.
+
+- **B22.** « Annuler le coup » reste possible pendant la réflexion du bot : il
+  n'annule alors que ton coup et interrompt la recherche du bot.

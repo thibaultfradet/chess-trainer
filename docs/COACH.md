@@ -34,7 +34,7 @@ sur des positions FEN de référence, positives et négatives.
 | Motif | Détection |
 |---|---|
 | **Pièce en prise** | Pièce attaquée, et SEE < 0 sur sa case : non défendue, ou attaquée par une pièce de moindre valeur. |
-| **Pièce non défendue** | Pièce (hors pions et roi) défendue par aucune pièce, même si elle n'est pas attaquée. Signalée seulement si elle devient la cible d'un motif dans la PV. |
+| **Pièce non défendue** | Pièce (hors pions et roi) défendue par aucune pièce, même si elle n'est pas attaquée. Signalée seulement si elle devient la cible d'un motif créé par le premier coup de la ligne (décision C37). |
 | **Fourchette** | Après le coup, une pièce attaque au moins 2 cibles « rentables » : roi, pièce de valeur supérieure à l'attaquant, ou pièce en prise. Cas du pion et du cavalier inclus. |
 | **Clouage** | Une pièce à longue portée vise, à travers une seule pièce adverse, le roi (clouage absolu) ou une pièce de valeur supérieure (clouage relatif). |
 | **Enfilade** | Même alignement, mais la pièce de devant vaut plus que celle de derrière (ou c'est le roi en échec). |
@@ -235,3 +235,20 @@ Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
   `prompt.ts` et `fallback.ts`. Dans `validate.ts`, `summaryAllowedTokens`
   s'ajoute à `allowedTokens` ; les deux partagent la construction des jetons
   autorisés à partir d'une liste de coups.
+
+## Décisions (2026-10-24) : revue finale (phase 4)
+
+Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
+
+- **C35.** Explication d'un coup dont la position d'après (ni mat ni pat) n'a
+  pas d'évaluation en cache : pas d'appel au LLM, texte de repli et mention
+  « Explication simplifiée ». Les faits n'auraient ni `reply`, ni `allowed`, ni
+  évaluation réelle après le coup (le code y mettait 0,0). Le résumé de partie
+  n'est pas concerné : ses moments clés n'ont pas d'évaluation en pions (C29).
+- **C36.** C5 s'applique au mat imminent de `allowed` : il est omis si
+  l'évaluation de P0 annonçait déjà un mat imminent (en 5 coups ou moins) de
+  l'adversaire. Le mat de `missed` est inchangé.
+- **C37.** Pièce non défendue (§2) : signalée si elle est la cible d'un motif
+  créé par le premier coup de la ligne (meilleure réponse adverse pour
+  `allowed`, meilleur coup pour `missed`), et non le long de toute la PV. Ce
+  motif n'a pas de phrase de repli (C25).
