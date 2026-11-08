@@ -160,6 +160,16 @@ export async function findIgnoredThreat(
     : null;
 }
 
+export interface MoveFactsResult {
+  facts: MoveFacts;
+  /**
+   * The position after the move is not over and has no cached evaluation:
+   * the facts then lack the reply, the allowed motifs and a real
+   * evaluation after the move.
+   */
+  evalAfterMissing: boolean;
+}
+
 /**
  * Facts of a move leading to position `ply`, from the cached evaluations
  * of the analysis at `depth`, with the ignored threat.
@@ -170,20 +180,23 @@ export async function moveFacts(
   depth: number,
   deps: ExplainMoveDeps,
   signal: AbortSignal,
-): Promise<MoveFacts> {
+): Promise<MoveFactsResult> {
   const evalBefore = await deps.evaluations.findAtLeast(move.fenBefore, depth);
   if (!evalBefore) {
     throw new Error(`Missing evaluation of ${move.fenBefore}`);
   }
   const after = parsePosition(move.fenAfter);
-  const bestLineAfter =
-    after.isCheckmate() || after.isStalemate()
-      ? null
-      : ((await deps.evaluations.findAtLeast(move.fenAfter, depth))?.lines[0] ??
-        null);
+  const gameOver = after.isCheckmate() || after.isStalemate();
+  const bestLineAfter = gameOver
+    ? null
+    : ((await deps.evaluations.findAtLeast(move.fenAfter, depth))?.lines[0] ??
+      null);
   const threat = await findIgnoredThreat(move, deps, signal);
   signal.throwIfAborted();
-  return buildMoveFacts({ ply, move, evalBefore, bestLineAfter, threat });
+  return {
+    facts: buildMoveFacts({ ply, move, evalBefore, bestLineAfter, threat }),
+    evalAfterMissing: !gameOver && bestLineAfter === null,
+  };
 }
 
 /** Model of the coach, null when Ollama is offline or has no model. */
@@ -271,7 +284,13 @@ export async function explainMove(
     }
   }
 
-  const facts = await moveFacts(ply, move, request.depth, deps, signal);
+  const { facts, evalAfterMissing } = await moveFacts(
+    ply,
+    move,
+    request.depth,
+    deps,
+    signal,
+  );
   const fallback = (notice: CoachNotice) =>
     onUpdate({
       status: "done",
@@ -280,6 +299,12 @@ export async function explainMove(
     });
   if (model === null) {
     fallback("offline");
+    return;
+  }
+  // Facts without the evaluation after the move would let the coach state
+  // one the engine never gave (docs/COACH.md decision C35).
+  if (evalAfterMissing) {
+    fallback("simplified");
     return;
   }
 

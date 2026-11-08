@@ -82,7 +82,13 @@ export async function summarizeGame(
 
   const keyMoments: KeyMomentFact[] = [];
   for (const move of keyMomentMoves(analysis.moves, request.userColor)) {
-    const facts = await moveFacts(move.index + 1, move, depth, deps, signal);
+    const { facts } = await moveFacts(
+      move.index + 1,
+      move,
+      depth,
+      deps,
+      signal,
+    );
     keyMoments.push(keyMomentFact(move, facts));
   }
   const facts = buildGameFacts({

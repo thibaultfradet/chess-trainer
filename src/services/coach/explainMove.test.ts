@@ -287,6 +287,21 @@ describe("explainMove", () => {
     expect((await explain()).at(-1)?.notice).toBe("simplified");
   });
 
+  it("falls back without the evaluation after the move", async () => {
+    await db.evaluations.clear();
+    await createEvaluationsRepo(db).put({
+      fen: FORK_FEN,
+      depth: 18,
+      lines: [line({ kind: "cp", value: 450 }, ["a1a4", "d4c6", "a4a6"])],
+    });
+    expect((await explain()).at(-1)).toEqual({
+      status: "done",
+      text: "Le meilleur coup était Ta4. Le meilleur coup créait une attaque sur le cavalier d4, en prise.",
+      notice: "simplified",
+    });
+    expect(chatRequests).toEqual([]);
+  });
+
   it("praises a Brilliant move in the fallback", async () => {
     deps.listModels = () => Promise.reject(new TypeError("Failed to fetch"));
     expect(
