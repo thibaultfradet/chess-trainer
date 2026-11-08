@@ -113,7 +113,8 @@ Un coup qui serait une Erreur ou une Gaffe devient « Occasion manquée » si :
 
 - Profondeur configurable. Défaut proposé : **18**, préréglages 14 / 18 / 22.
 - MultiPV 2 sur chaque position, nécessaire pour Excellent et pour afficher une
-  alternative.
+  alternative. L'analyse reste en MultiPV 2 (décision P2).
+- Les positions sont réparties sur 4 moteurs en parallèle (décision P1).
 - Positions analysées : les n+1 positions de la partie. L'évaluation de P1 d'un coup
   est l'évaluation de P0 du coup suivant, donc pas de double calcul.
 - Les coups de Théorie sont tout de même évalués, pour le graphique.
@@ -169,9 +170,22 @@ Mesures de l'utilisateur sur M4, binaire `stockfish-19.js` dans Node : à profon
 fixe, plus de threads n'accélère presque rien ; MultiPV 2 double le coût d'une
 recherche ; paralléliser entre positions est le vrai levier.
 
+Résultat mesuré dans Chrome headless sur M4 (partie de 50 coups, 101 positions,
+profondeur 18) : plus de 740 s avec un moteur à 9 threads, 45 s avec le pool.
+
 - **P1.** Pool de **4 moteurs** en parallèle, `Threads = 2` et `Hash = 128` chacun
   (voir `ARCHITECTURE.md`, « Pool de moteurs de l'analyse »).
-- **P2.** En suspens (question posée le 2026-10-25) : la recherche reste en
-  MultiPV 2 sur chaque position en attendant.
+- **P2.** Abandonnée : l'analyse reste en **MultiPV 2** sur chaque position. Il
+  était prévu de chercher en MultiPV 1, puis le 2ᵉ meilleur coup par une 2ᵉ
+  recherche limitée aux autres coups (`searchmoves`), seulement quand le coup joué
+  est le meilleur. Mesuré avec le pool (Node, 4 moteurs × 2 threads, profondeur 18,
+  partie de 50 coups, 3 paires de runs alternées) : temps de MultiPV 1 + 2ᵉ coup
+  rapporté à MultiPV 2 de 1,17, 0,88 et 0,96, soit **aucun gain**. La 2ᵉ recherche
+  coûte autant qu'une première, et **51 % des coups** la demandent (247 sur 481, sur
+  5 parties). De plus, la classification n'aurait pas été strictement identique :
+  `loss` vient de l'évaluation de la position après le coup, une autre recherche que
+  la 2ᵉ ligne ; un coup différent du meilleur, avec `loss ≤ 0.5`, pouvait donc en
+  théorie rester Excellent avec MultiPV 2 et ne plus l'être (jamais observé sur ces
+  481 coups). Le support de `searchmoves` a été retiré du client UCI.
 - **P3.** Profondeur par défaut inchangée (18).
 - **P4.** Pas d'analyse progressive pour l'instant.
