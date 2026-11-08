@@ -1,7 +1,8 @@
 // State of the analysis page: current game, its analysis, current move,
 // progress and review state (tab, orientation, previews, retry mode). The
-// store owns the engine of the page: one instance, created on the first
-// search and reused until `release()`.
+// store owns the engines of the page: a pool of engines while a game is
+// analysed, then a single one, kept from the pool or created on the first
+// search of the retry mode or the coach, until `release()`.
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import { makeFen } from "chessops/fen";
@@ -16,6 +17,8 @@ import {
 import type { EngineLine } from "../domain/types.ts";
 import {
   AnalysisCancelledError,
+  ANALYSIS_ENGINE_COUNT,
+  ANALYSIS_ENGINE_OPTIONS,
   ANALYSIS_MULTI_PV,
   analyzeGame,
   DEFAULT_ANALYSIS_DEPTH,
@@ -49,6 +52,7 @@ import {
   EngineClient,
   EngineDisposedError,
 } from "../services/engine/EngineClient.ts";
+import { EnginePool } from "../services/engine/EnginePool.ts";
 import { connectStockfish } from "../services/engine/stockfishWorker.ts";
 import { readMainline, type Mainline } from "../services/import/pgn.ts";
 import { moveSound, type SoundId } from "../services/sound/moveSound.ts";
@@ -122,7 +126,10 @@ export interface SummaryState {
 }
 
 /** Engine owned by the store, released with the page. */
-export type OwnedEngine = AnalysisEngine & { dispose(): void };
+export type OwnedEngine = AnalysisEngine & {
+  init(): Promise<void>;
+  dispose(): void;
+};
 
 export interface AnalysisState {
   gameId: string | null;
@@ -198,10 +205,13 @@ export interface AnalysisState {
   release(): void;
 }
 
-export interface AnalysisStoreDeps extends Omit<AnalyzeGameDeps, "engine"> {
+export interface AnalysisStoreDeps extends Omit<AnalyzeGameDeps, "engines"> {
   games: Pick<GamesRepo, "get">;
   settings: Pick<SettingsRepo, "get" | "set">;
+  /** Engine of the retry mode and the coach, when none is kept. */
   createEngine(): OwnedEngine;
+  /** Engine of the analysis pool (decision P1). */
+  createAnalysisEngine(): OwnedEngine;
   coach: Pick<
     ExplainMoveDeps,
     "listModels" | "streamChat" | "savedModel" | "coachTexts"
@@ -258,7 +268,10 @@ function messageOf(error: unknown): string {
 }
 
 export function createAnalysisStore(deps: AnalysisStoreDeps) {
+  /** Engine of the retry mode and the coach; null while the pool runs. */
   let engine: OwnedEngine | null = null;
+  /** Engines of the running analysis, null when none runs. */
+  let pool: EnginePool<OwnedEngine> | null = null;
   /** Controller of the running analysis, null when none runs. */
   let running: AbortController | null = null;
   /** Incremented by every load and release: older loads are dropped. */
@@ -273,12 +286,26 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
   /** Controller of the running summary or cache check, null when none runs. */
   let summarizing: AbortController | null = null;
 
+  /**
+   * Ends the pool of the analysis: one engine is kept for the retry mode
+   * and the coach, the others are freed.
+   */
+  const shrinkPool = () => {
+    if (pool) {
+      engine = pool.keepOne();
+      pool = null;
+    }
+  };
+
   const abortRunning = () => {
     running?.abort();
     running = null;
+    shrinkPool();
   };
 
   const disposeEngine = () => {
+    pool?.dispose();
+    pool = null;
     engine?.dispose();
     engine = null;
   };
@@ -415,7 +442,14 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
       ) {
         return;
       }
-      engine ??= deps.createEngine();
+      // The engine kept from a previous analysis joins the pool.
+      const engines = [engine ?? deps.createAnalysisEngine()];
+      while (engines.length < ANALYSIS_ENGINE_COUNT) {
+        engines.push(deps.createAnalysisEngine());
+      }
+      engine = null;
+      const enginePool = new EnginePool(engines);
+      pool = enginePool;
       const controller = new AbortController();
       running = controller;
       set({
@@ -437,10 +471,11 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
               }
             },
           },
-          { ...deps, engine },
+          { ...deps, engines: enginePool },
         );
         if (running === controller) {
           running = null;
+          shrinkPool();
           set({ analysis: result, status: "done", progress: null });
         }
       } catch (error) {
@@ -449,10 +484,11 @@ export function createAnalysisStore(deps: AnalysisStoreDeps) {
         }
         running = null;
         if (isCancellation(error)) {
+          shrinkPool();
           set({ status: "cancelled", progress: null });
         } else {
           // The engine state is unknown after a failure: the next analysis
-          // starts a new one.
+          // starts new ones.
           disposeEngine();
           set({ status: "error", error: messageOf(error), progress: null });
         }
@@ -737,6 +773,8 @@ export const analysisStore = createAnalysisStore({
   evaluations: evaluationsRepo,
   analyses: analysesRepo,
   createEngine: () => new EngineClient(connectStockfish),
+  createAnalysisEngine: () =>
+    new EngineClient(connectStockfish, ANALYSIS_ENGINE_OPTIONS),
   coach: {
     listModels,
     streamChat,

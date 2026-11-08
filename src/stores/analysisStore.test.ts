@@ -5,7 +5,10 @@ import { ALGO_VERSION } from "../domain/classify.ts";
 import { parsePosition, playUci } from "../domain/position.ts";
 import { RETRY_UNDO_DELAY_MS } from "../domain/retry.ts";
 import type { Classification, PositionEval, Score } from "../domain/types.ts";
-import { gamePositions } from "../services/analysis/analyzeGame.ts";
+import {
+  ANALYSIS_ENGINE_COUNT,
+  gamePositions,
+} from "../services/analysis/analyzeGame.ts";
 import { OllamaError } from "../services/coach/ollamaClient.ts";
 import { createAnalysesRepo } from "../services/db/analysesRepo.ts";
 import { createCoachTextsRepo } from "../services/db/coachTextsRepo.ts";
@@ -44,10 +47,24 @@ class FakeEngine implements OwnedEngine {
   readonly searched: { fen: string; options: SearchOptions }[] = [];
   disposed = false;
   hold = false;
+  /** Rejects every search with this error. */
+  failure: Error | null = null;
   private release: (() => void) | null = null;
+
+  /** `analysis`: an engine of the analysis pool. */
+  readonly kind: "single" | "analysis";
+
+  constructor(kind: FakeEngine["kind"]) {
+    this.kind = kind;
+  }
+
+  async init(): Promise<void> {}
 
   analyse(fen: string, options: SearchOptions): Promise<PositionEval> {
     this.searched.push({ fen, options });
+    if (this.failure) {
+      return Promise.reject(this.failure);
+    }
     const depth = "depth" in options ? options.depth : 0;
     const result: PositionEval = {
       fen,
@@ -83,6 +100,13 @@ let installedModels: () => Promise<string[]>;
 /** Answer of the coach, when online. */
 let chatAnswer: string;
 
+function createFakeEngine(kind: FakeEngine["kind"]): FakeEngine {
+  const engine = new FakeEngine(kind);
+  engine.hold = holdSearches;
+  engines.push(engine);
+  return engine;
+}
+
 beforeEach(async () => {
   dbCounter += 1;
   db = new ChessTrainerDb(`store-test-${dbCounter}`);
@@ -98,12 +122,8 @@ beforeEach(async () => {
     evaluations: createEvaluationsRepo(db),
     analyses: createAnalysesRepo(db),
     isBook: () => false,
-    createEngine: () => {
-      const engine = new FakeEngine();
-      engine.hold = holdSearches;
-      engines.push(engine);
-      return engine;
-    },
+    createEngine: () => createFakeEngine("single"),
+    createAnalysisEngine: () => createFakeEngine("analysis"),
     coach: {
       listModels: () => installedModels(),
       streamChat: async function* () {
@@ -218,7 +238,18 @@ describe("analysisStore", () => {
     expect(store.getState().status).toBe("done");
     expect(store.getState().analysis).not.toBeNull();
     await store.getState().start();
-    expect(engines).toHaveLength(1);
+    expect(engines).toHaveLength(ANALYSIS_ENGINE_COUNT);
+  });
+
+  it("analyses with a pool of engines, then keeps one of them", async () => {
+    await store.getState().load(GAME.id);
+    await store.getState().start();
+    expect(engines.map((e) => e.kind)).toEqual(
+      Array(ANALYSIS_ENGINE_COUNT).fill("analysis"),
+    );
+    // Every engine of the pool has searched, one is kept.
+    expect(engines.every((e) => e.searched.length > 0)).toBe(true);
+    expect(engines.map((e) => e.disposed)).toEqual([false, true, true, true]);
   });
 
   it("cancels the running analysis", async () => {
@@ -232,6 +263,8 @@ describe("analysisStore", () => {
       status: "cancelled",
       progress: null,
     });
+    // One engine is kept, the others are freed at once.
+    expect(engines.map((e) => e.disposed)).toEqual([false, true, true, true]);
     await promise;
     expect(store.getState().status).toBe("cancelled");
     expect(store.getState().analysis).toBeNull();
@@ -239,18 +272,54 @@ describe("analysisStore", () => {
     expect(await db.evaluations.count()).toBe(0);
   });
 
-  it("reuses one engine across games and frees it on release", async () => {
+  it("puts the kept engine back in the next pool, frees it on release", async () => {
     await db.games.add({ ...GAME, id: "pgn:other", white: "Carla" });
     await store.getState().load(GAME.id);
     await store.getState().start();
     await store.getState().load("pgn:other");
     await store.getState().start();
-    expect(engines).toHaveLength(1);
+    // The second pool only needed three new engines.
+    expect(engines).toHaveLength(2 * ANALYSIS_ENGINE_COUNT - 1);
+    expect(engines.filter((e) => !e.disposed)).toEqual([engines[0]]);
     expect(store.getState().analysis?.gameId).toBe("pgn:other");
 
     store.getState().release();
-    expect(engines[0]?.disposed).toBe(true);
+    expect(engines.every((e) => e.disposed)).toBe(true);
     expect(store.getState().status).toBe("idle");
+  });
+
+  it("frees every engine after a failure of one of them", async () => {
+    holdSearches = true;
+    await store.getState().load(GAME.id);
+    const promise = store.getState().start();
+    await waitFor(() => engines.every((e) => e.searched.length === 1));
+    engines.forEach((e) => (e.hold = false));
+    engines[1]!.failure = new Error("wasm load failed");
+    // The next search of the second engine fails.
+    await engines[1]!.stop();
+    await promise;
+    expect(store.getState()).toMatchObject({
+      status: "error",
+      error: "wasm load failed",
+      progress: null,
+    });
+    expect(engines.every((e) => e.disposed)).toBe(true);
+  });
+
+  it("restarts a cancelled analysis with the kept engine", async () => {
+    holdSearches = true;
+    await store.getState().load(GAME.id);
+    const first = store.getState().start();
+    await waitFor(() => engines.every((e) => e.searched.length === 1));
+    store.getState().cancel();
+    await first;
+
+    holdSearches = false;
+    engines[0]!.hold = false;
+    await store.getState().start();
+    expect(store.getState().status).toBe("done");
+    expect(engines).toHaveLength(2 * ANALYSIS_ENGINE_COUNT - 1);
+    expect(engines.filter((e) => !e.disposed)).toEqual([engines[0]]);
   });
 
   it("clamps the current move to the game", async () => {
@@ -407,7 +476,8 @@ describe("analysisStore retry mode", () => {
     store.getState().goTo(6);
     store.getState().startRetry();
     await store.getState().playRetry("d7d6");
-    expect(engines).toHaveLength(2);
+    expect(engines).toHaveLength(ANALYSIS_ENGINE_COUNT + 1);
+    expect(engines.at(-1)?.kind).toBe("single");
     expect(store.getState().retry?.status).toBe("accepted");
   });
 

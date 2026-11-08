@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ALGO_VERSION } from "../../domain/classify.ts";
+import { ALGO_VERSION, classifyGame } from "../../domain/classify.ts";
 import type { PositionEval } from "../../domain/types.ts";
 import { createAnalysesRepo } from "../db/analysesRepo.ts";
 import {
@@ -9,6 +9,7 @@ import {
 } from "../db/evaluationsRepo.ts";
 import { ChessTrainerDb } from "../db/schema.ts";
 import type { SearchOptions } from "../engine/EngineClient.ts";
+import { EnginePool, type PooledEngine } from "../engine/EnginePool.ts";
 import {
   AnalysisCancelledError,
   analyzeGame,
@@ -39,30 +40,47 @@ interface PendingSearch {
 }
 
 /** Fake engine client: instant searches, or held ones driven by the test. */
-class FakeEngine implements AnalysisEngine {
+class FakeEngine implements AnalysisEngine, PooledEngine {
   readonly searched: string[] = [];
   stopCalls = 0;
-  /** Searches with this 1-based rank wait for the test or for `stop()`. */
-  holdSearch: number | null = null;
+  /**
+   * Searches with this 1-based rank wait for the test or for `stop()`;
+   * every search when true.
+   */
+  hold: number | boolean = false;
+  /** Rejects every search with this error. */
+  failure: Error | null = null;
   pending: PendingSearch | null = null;
+
+  async init(): Promise<void> {}
+
+  dispose(): void {}
 
   analyse(fen: string, options: SearchOptions): Promise<PositionEval> {
     this.searched.push(fen);
+    if (this.failure) {
+      return Promise.reject(this.failure);
+    }
     const depth = "depth" in options ? options.depth : 0;
-    if (this.searched.length !== this.holdSearch) {
+    if (this.hold !== true && this.searched.length !== this.hold) {
       return Promise.resolve(evaluation(fen, depth));
     }
     return new Promise((resolve) => {
-      this.pending = { fen, options, resolve };
+      this.pending = {
+        fen,
+        options,
+        resolve: (result) => {
+          this.pending = null;
+          resolve(result);
+        },
+      };
     });
   }
 
   async stop(): Promise<void> {
     this.stopCalls += 1;
     // A stopped search resolves with what it reached so far.
-    const pending = this.pending;
-    this.pending = null;
-    pending?.resolve(evaluation(pending.fen, 5));
+    this.pending?.resolve(evaluation(this.pending.fen, 5));
   }
 
   async waitForPending(): Promise<PendingSearch> {
@@ -76,6 +94,13 @@ class FakeEngine implements AnalysisEngine {
   }
 }
 
+async function waitFor(condition: () => boolean): Promise<void> {
+  for (let i = 0; i < 100 && !condition(); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  expect(condition()).toBe(true);
+}
+
 let dbCounter = 0;
 let db: ChessTrainerDb;
 let engine: FakeEngine;
@@ -86,7 +111,7 @@ beforeEach(() => {
   db = new ChessTrainerDb(`analyze-test-${dbCounter}`);
   engine = new FakeEngine();
   deps = {
-    engine,
+    engines: new EnginePool([engine]),
     evaluations: createEvaluationsRepo(db),
     analyses: createAnalysesRepo(db),
     isBook: () => false,
@@ -143,7 +168,7 @@ describe("analyzeGame", () => {
   });
 
   it("searches with MultiPV 2 at the requested depth", async () => {
-    engine.holdSearch = 1;
+    engine.hold = 1;
     const promise = analyzeGame(request(14), deps);
     const pending = await engine.waitForPending();
     expect(pending.options).toEqual({ depth: 14, multiPv: 2 });
@@ -208,7 +233,7 @@ describe("analyzeGame", () => {
   });
 
   it("stops the engine on cancel and writes no analysis", async () => {
-    engine.holdSearch = 3;
+    engine.hold = 3;
     const controller = new AbortController();
     const promise = analyzeGame(
       { ...request(), signal: controller.signal },
@@ -226,6 +251,92 @@ describe("analyzeGame", () => {
       [FENS[0]!, FENS[1]!].map(evaluationKeyFen).sort(),
     );
     expect(cached.every((e) => e.depth === 18)).toBe(true);
+    expect(await db.analyses.count()).toBe(0);
+  });
+
+  it("spreads the positions over the engines, one search each", async () => {
+    const engines = [new FakeEngine(), new FakeEngine(), new FakeEngine()];
+    engines.forEach((e) => (e.hold = true));
+    deps.engines = new EnginePool(engines);
+    const progress: number[] = [];
+    const promise = analyzeGame(
+      { ...request(), onProgress: (p) => progress.push(p.done) },
+      deps,
+    );
+    // Every position gets its own score; the last engine to start
+    // finishes first, so the results come back out of order.
+    const score = (fen: string) => FENS.indexOf(fen) * 10;
+    const finished: string[] = [];
+    let busyAtOnce = 0;
+    while (finished.length < FENS.length - 1) {
+      await waitFor(
+        () =>
+          engines.filter((e) => e.pending).length ===
+          Math.min(3, FENS.length - 1 - finished.length),
+      );
+      const busy = engines.filter((e) => e.pending);
+      busyAtOnce = Math.max(busyAtOnce, busy.length);
+      const pending = busy.at(-1)!.pending!;
+      finished.push(pending.fen);
+      pending.resolve(evaluation(pending.fen, 18, score(pending.fen)));
+    }
+    const analysis = await promise;
+
+    expect(busyAtOnce).toBe(3);
+    expect(engines.every((e) => e.searched.length > 0)).toBe(true);
+    expect(finished).not.toEqual(FENS.slice(0, -1));
+    expect(progress).toEqual(FENS.map((_, i) => i).concat(FENS.length));
+    // The evaluations are classified by position, whatever their order.
+    const evals = FENS.map((fen, i) =>
+      i < FENS.length - 1
+        ? evaluation(fen, 18, score(fen))
+        : { fen, depth: 18, lines: [] },
+    );
+    expect(analysis.moves).toEqual(
+      classifyGame(
+        { initialFen: INITIAL_FEN, moves: MOVES, evals },
+        () => false,
+      ).moves,
+    );
+  });
+
+  it("fails with the error of an engine and stops the others", async () => {
+    const [held, failing] = [new FakeEngine(), new FakeEngine()];
+    held.hold = true;
+    failing.failure = new Error("wasm load failed");
+    deps.engines = new EnginePool([held, failing]);
+
+    await expect(analyzeGame(request(), deps)).rejects.toThrow(
+      "wasm load failed",
+    );
+    // The search of the other engine is stopped, then dropped.
+    expect(held.stopCalls).toBe(1);
+    expect(held.searched).toEqual([FENS[0]]);
+    expect(await db.evaluations.count()).toBe(0);
+    expect(await db.analyses.count()).toBe(0);
+  });
+
+  it("stops every engine on cancel and keeps only the complete searches", async () => {
+    const engines = [new FakeEngine(), new FakeEngine(), new FakeEngine()];
+    engines.forEach((e) => (e.hold = true));
+    deps.engines = new EnginePool(engines);
+    const controller = new AbortController();
+    const promise = analyzeGame(
+      { ...request(), signal: controller.signal },
+      deps,
+    );
+    await waitFor(() => engines.every((e) => e.pending));
+    const first = engines[0]!.pending!;
+    first.resolve(evaluation(first.fen, 18));
+    await waitFor(() => engines[0]!.searched.length === 2);
+    controller.abort();
+
+    await expect(promise).rejects.toBeInstanceOf(AnalysisCancelledError);
+    expect(engines.map((e) => e.stopCalls)).toEqual([1, 1, 1]);
+    // No search starts after the cancellation.
+    expect(engines.map((e) => e.searched.length)).toEqual([2, 1, 1]);
+    const cached = await db.evaluations.toArray();
+    expect(cached.map((e) => e.fen)).toEqual([evaluationKeyFen(first.fen)]);
     expect(await db.analyses.count()).toBe(0);
   });
 
