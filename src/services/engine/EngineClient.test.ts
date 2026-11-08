@@ -97,6 +97,20 @@ describe("EngineClient.init", () => {
     );
   });
 
+  it("applies its own options over the default ones", async () => {
+    const engine = new FakeEngine();
+    const client = new EngineClient(engine.connect, { Threads: 2, Hash: 128 });
+    await client.init();
+    const options = engine.commands.filter((c) => c.startsWith("setoption"));
+    // Each option is sent once: the default Hash is never allocated.
+    expect(options).toEqual([
+      "setoption name Threads value 2",
+      "setoption name Hash value 128",
+      "setoption name UCI_ShowWDL value false",
+    ]);
+    expect(client.getOption("Threads")).toBe("2");
+  });
+
   it("is idempotent", async () => {
     const { engine, client } = setup();
     await Promise.all([client.init(), client.init()]);

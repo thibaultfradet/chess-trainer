@@ -1,6 +1,6 @@
 // Typed UCI client over one engine instance (one Web Worker). Several
 // instances are independent: the bot uses one limited engine and one at full
-// strength.
+// strength, the game analysis a pool of engines (EnginePool.ts).
 import type { EngineLine, PositionEval } from "../../domain/types.ts";
 import type { ScoreBound, Turn, UciMessage, UciOption } from "./uciParser.ts";
 import { parseUciLine } from "./uciParser.ts";
@@ -122,6 +122,7 @@ interface StoredLine {
 
 export class EngineClient {
   private readonly connect: ConnectEngine;
+  private readonly startOptions: Record<string, EngineOptionValue>;
   private connection: EngineConnection | null = null;
   private initPromise: Promise<void> | null = null;
   private readonly queue: Task[] = [];
@@ -135,8 +136,17 @@ export class EngineClient {
   private readonly values = new Map<string, string>();
   private id: Record<string, string> = {};
 
-  constructor(connect: ConnectEngine) {
+  /**
+   * `options` are applied by `init()` over the default ones: an engine
+   * started with its own `Threads` or `Hash` never allocates the default
+   * ones (the memory of a WebAssembly engine never shrinks).
+   */
+  constructor(
+    connect: ConnectEngine,
+    options: Record<string, EngineOptionValue> = {},
+  ) {
     this.connect = connect;
+    this.startOptions = options;
   }
 
   /** Engine name sent in `id name`, once initialized. */
@@ -356,7 +366,7 @@ export class EngineClient {
       }
       return message.type === "uciok";
     });
-    this.applyOptions(defaultEngineOptions());
+    this.applyOptions({ ...defaultEngineOptions(), ...this.startOptions });
     await this.sync();
   }
 
