@@ -104,7 +104,8 @@ Un hook pre-commit (lefthook) lance `lint`, `typecheck` et `test` à chaque comm
 - **Chess.com et Lichess** : import par pseudo sur 1, 3 ou 12 mois, ou tout
   l'historique. Le bouton « Mettre à jour » ne récupère que les nouvelles parties.
 - Liste filtrable par plateforme, cadence, résultat et période. Les filtres sont
-  conservés dans l'URL.
+  conservés dans l'URL. Une partie analysée affiche ta précision et le bouton
+  « Voir le rapport ».
 - Les pseudos de la page Réglages servent à reconnaître ta couleur et le résultat
   de chaque partie.
 
