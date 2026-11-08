@@ -22,6 +22,7 @@ Cible : écran de bureau, largeur minimale **1024 px** (pas de version mobile).
 | `--highlight-hint` | `rgba(255, 170, 0, 0.55)` | pièce suggérée par l'indice |
 | `--arrow-best` | `#81b64c` (opacité 0.8) | flèche du meilleur coup |
 | `--arrow-hint` | `#ffaa00` (opacité 0.8) | flèche d'indice |
+| `--arrow-opacity` | `0.8` | opacité des flèches |
 | `--eval-white` | `#ffffff` / `--eval-black` `#403d39` | barre d'évaluation |
 | `--result-loss` | `#fa412d` | pastille de défaite (victoire : `--accent`, nulle : `--text-muted`) |
 | `--radius` | `6px` | arrondis |
@@ -34,7 +35,8 @@ pendules.
 
 Icônes **dessinées par nous** en SVG (`src/icons/`) : un disque coloré de 18 px avec
 un glyphe blanc. Elles s'affichent dans la liste des coups, dans la carte du coup et
-en badge sur le coin haut-droit de la case d'arrivée, sur l'échiquier.
+en badge sur le coin haut-droit de la case d'arrivée, sur l'échiquier. Le badge suit
+la taille de l'échiquier : 40 % de la case, au lieu de 18 px.
 
 | Catégorie | Couleur | Glyphe |
 |---|---|---|
@@ -117,9 +119,9 @@ Panneau droit, deux onglets : **Rapport** et **Coups**.
 ## 5. Page Parties (`/parties`)
 
 - En-tête : bouton principal « Importer », qui ouvre une modale à trois onglets :
-  Coller un PGN / Fichier PGN / Chess.com ou Lichess (pseudo).
+  Coller un PGN / Fichier PGN / Chess.com / Lichess (import par pseudo).
 - Barre de filtres : plateforme, cadence (bullet, blitz, rapide, classique,
-  correspondance), résultat (victoire, nulle, défaite), période (du… au…).
+  correspondance), résultat (victoires, nulles, défaites), période (du… au…).
 - Liste : date, plateforme, cadence, adversaire et son Elo, résultat (pastille verte,
   grise ou rouge), précision si l'analyse est faite, bouton « Analyser » ou
   « Voir le rapport ».
@@ -292,18 +294,18 @@ Options recommandées appliquées en l'absence de l'utilisateur, à relire.
   recherche des archives… », « Chess.com : archive 3 / 12 », « Lichess :
   148 parties reçues ». Erreurs : « Pseudo introuvable sur Chess.com. » /
   « … sur Lichess. » ; 429 : « Chess.com limite les requêtes : nouvel essai
-  dans 60 s… » (idem Lichess) ; après 3 essais : « Chess.com limite toujours
-  les requêtes : réessaie plus tard. » ; autre réponse : « Chess.com ne répond
-  pas correctement : réessaie plus tard. » ; réseau : « Erreur réseau : vérifie
-  ta connexion. ». Annulation : résumé puis « Import annulé. » ; erreur en
-  cours de route : message d'erreur et résumé partiel. « Importer » désactivé
-  tant que le pseudo est vide. Plateforme par défaut : Chess.com, sauf si seul
-  le pseudo Lichess est renseigné.
+  dans 60 s… » (idem Lichess) ; après 3 nouveaux essais (4 requêtes en tout) :
+  « Chess.com limite toujours les requêtes : réessaie plus tard. » ; autre
+  réponse : « Chess.com ne répond pas correctement : réessaie plus tard. » ;
+  réseau : « Erreur réseau : vérifie ta connexion. ». Annulation : résumé puis
+  « Import annulé. » ; erreur en cours de route : message d'erreur et résumé
+  partiel. « Importer » désactivé tant que le pseudo est vide. Plateforme par
+  défaut : Chess.com, sauf si seul le pseudo Lichess est renseigné.
 - **I5.** Fermer la modale (bouton ou Échap) pendant un import l'annule
   proprement ; les autres onglets sont bloqués pendant l'import.
 - **I6.** Barre de filtres : `<select>` natifs aux couleurs du thème
   (« Plateforme », « Cadence », « Résultat ») et champs date « Du » / « Au »,
-  sur une ligne.
+  sur une ligne (elle passe à la ligne si la largeur manque).
 - **I7.** URL : `?plateforme=chesscom|lichess|pgn`,
   `cadence=bullet|blitz|rapide|classique|correspondance`,
   `resultat=victoire|nulle|defaite`, `du=AAAA-MM-JJ`, `au=AAAA-MM-JJ` ;
@@ -343,7 +345,9 @@ Recommandations appliquées par défaut, l'utilisateur étant absent : **à reli
   comme sur la page Analyse, défilement sur le dernier coup). En bas, ligne 1
   « Indice (N) » et « Annuler le coup », ligne 2 « Abandonner » puis, à droite,
   l'œil et ⟲ (infobulles « Afficher l'évaluation » / « Masquer l'évaluation »,
-  « Retourner l'échiquier »). Boutons secondaires. Pas de pré-coup.
+  « Retourner l'échiquier »). Boutons texte secondaires ; l'œil et ⟲ sont des
+  boutons icônes, comme la barre de navigation de la page Analyse. Pas de
+  pré-coup.
 - **J5.** Liste des coups en affichage seul, sans navigation dans la partie.
 - **J6.** Bandeaux : mêmes noms que dans le PGN, sans Elo entre parenthèses.
 - **J7.** Icône œil : œil ouvert quand la barre est masquée, œil barré quand elle
