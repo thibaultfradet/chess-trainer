@@ -53,9 +53,12 @@ Ordre d'évaluation : la première règle qui s'applique gagne.
 | 9 | **Erreur** | `10 < loss ≤ 20` |
 | 10 | **Gaffe** | `loss > 20` |
 
-Ces seuils (en points de win%) sont proches de ceux, publics, de Chess.com. Ceux de
-Lichess sont plus tolérants (imprécision à 10, erreur à 20, gaffe à 30). Les seuils
-sont des constantes centralisées et versionnées (`ALGO_VERSION`).
+Ces seuils (en points de win%) sont proches de ceux, publics, de Chess.com. Lichess
+compte en « chances de gain » de −1 à 1 : ses écarts de 0,1, 0,2 et 0,3 (lila,
+`Advice.scala`) valent 5, 10 et 15 points de win%. Ses imprécisions et erreurs
+commencent donc aux mêmes seuils que les nôtres, et sa gaffe (15) est plus stricte
+que la nôtre (20). Les seuils sont des constantes centralisées et versionnées
+(`ALGO_VERSION`).
 
 ## 4. Brillant : définition algorithmique
 
