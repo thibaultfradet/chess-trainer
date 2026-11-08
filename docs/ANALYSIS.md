@@ -23,6 +23,9 @@ Formule de Lichess, par coup :
 accuracy(coup) = clamp(103.1668 × exp(−0.04354 × loss) − 3.1669, 0, 100)
 ```
 
+Le code applique la variante de lila décrite en A5 : constantes exactes, 100 si le
+coup ne perd rien, et bonus d'incertitude de + 1.
+
 Précision d'une partie par joueur : moyenne de deux valeurs.
 1. Une **moyenne pondérée par la volatilité** : écart-type du win% sur une fenêtre
    glissante, de taille comprise entre 2 et 8 selon la longueur de la partie, bornée
@@ -38,7 +41,7 @@ Ordre d'évaluation : la première règle qui s'applique gagne.
 
 | # | Catégorie | Règle |
 |---|---|---|
-| 0 | **Forcé** | Un seul coup légal. Exclu de la précision et des compteurs de qualité. |
+| 0 | **Forcé** | Un seul coup légal. Exclu de la précision et des compteurs de qualité ; compté dans sa propre ligne « Forcé ». |
 | 1 | **Théorie** | La position après le coup existe dans la base d'ouvertures, et tous les coups précédents de la partie étaient eux aussi « Théorie ». |
 | 2 | **Brillant** | Voir §4. |
 | 3 | **Excellent** (seul bon coup) | Voir §5. |
@@ -98,9 +101,12 @@ Un coup qui serait une Erreur ou une Gaffe devient « Occasion manquée » si :
 
 - Source : `lichess-org/chess-openings` (CC0), fichiers `a.tsv` à `e.tsv`, colonnes
   `eco`, `name`, `pgn`.
-- Au chargement, chaque ligne est rejouée avec chessops et toutes les positions
-  intermédiaires sont indexées. Clé : EPD, c'est-à-dire FEN sans compteurs de coups.
-  Valeur : le nom de l'ouverture le plus spécifique.
+- Chaque ligne est rejouée avec chessops et toutes les positions intermédiaires
+  sont indexées. L'index est calculé à l'avance par `scripts/build-openings.mjs`
+  (lancé à la main), qui écrit `src/domain/openings.data.json` ; l'application ne
+  fait que le charger. Clé : EPD, c'est-à-dire FEN sans compteurs de coups, la case
+  en passant n'étant gardée que si une prise en passant est légale. Valeur : le nom
+  de l'ouverture le plus spécifique.
 - Le nom de l'ouverture s'affiche en tête du rapport, et à chaque coup « Théorie ».
 
 ## 8. Paramètres du moteur pour l'analyse
