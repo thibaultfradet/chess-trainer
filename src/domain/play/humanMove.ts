@@ -11,6 +11,8 @@ export interface Candidate {
   uci: string;
   /** Loss of win% (points) against the best candidate, ≥ 0. */
   loss: number;
+  /** Moves to deliver mate for the side to move, when the move mates. */
+  mateIn?: number;
 }
 
 /**
@@ -125,10 +127,27 @@ export function candidatesOfQuality(
   return above.filter((c) => c.loss === closest);
 }
 
+/** Candidate that mates the fastest, if any (decision H12). */
+export function shortestMate(
+  candidates: readonly Candidate[],
+): Candidate | undefined {
+  let shortest: Candidate | undefined;
+  for (const candidate of candidates) {
+    if (
+      candidate.mateIn !== undefined &&
+      (shortest?.mateIn === undefined || candidate.mateIn < shortest.mateIn)
+    ) {
+      shortest = candidate;
+    }
+  }
+  return shortest;
+}
+
 /**
  * Move of the bot: draws a category with the probabilities of its tier,
- * then a candidate of that category, uniformly. A single legal move is
- * played without any draw.
+ * then a candidate of that category, uniformly. When the best category is
+ * drawn and a mate is available, the shortest mate is played (H12). A single
+ * legal move is played without any draw.
  */
 export function pickHumanMove(
   candidates: readonly Candidate[],
@@ -143,22 +162,37 @@ export function pickHumanMove(
     return first;
   }
   const quality = drawQuality(probabilities, random);
-  return drawOne(candidatesOfQuality(candidates, quality), random);
+  const mate = quality === "best" ? shortestMate(candidates) : undefined;
+  return mate ?? drawOne(candidatesOfQuality(candidates, quality), random);
 }
 
 /**
  * Candidates of a MultiPV search: the first move of each line, with its loss
- * of win% against the best line, for the side to move.
+ * of win% against the best line, for the side to move, and its mate distance
+ * when it mates.
  */
 export function candidatesFromEval(positionEval: PositionEval): Candidate[] {
   const turn = positionEval.fen.split(" ")[1] === "b" ? "black" : "white";
   const lines = positionEval.lines.filter((line) => line.pv.length > 0);
   const wins = lines.map((line) => winPercentFor(line.score, turn));
   const best = Math.max(...wins);
-  return lines.map((line, i) => ({
-    uci: line.pv[0]!,
-    loss: Math.max(0, best - wins[i]!),
-  }));
+  return lines.map((line, i) => {
+    const candidate: Candidate = {
+      uci: line.pv[0]!,
+      loss: Math.max(0, best - wins[i]!),
+    };
+    // Scores are from White's point of view: a mate for the side to move.
+    const mateIn =
+      line.score.kind === "mate"
+        ? turn === "white"
+          ? line.score.value
+          : -line.score.value
+        : 0;
+    if (mateIn > 0) {
+      candidate.mateIn = mateIn;
+    }
+    return candidate;
+  });
 }
 
 /**

@@ -142,6 +142,22 @@ describe("pickHumanMove", () => {
     expect(random).not.toHaveBeenCalled();
   });
 
+  it("plays the shortest mate when the best category is drawn", () => {
+    const candidates: Candidate[] = [
+      { uci: "e2e4", loss: 0, mateIn: 3 },
+      { uci: "d1h5", loss: 0, mateIn: 1 },
+      { uci: "g1f3", loss: 1 },
+      { uci: "a2a4", loss: 40 },
+    ];
+    const random = seededRandom(3);
+    const best = { best: 1, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
+    for (let i = 0; i < 100; i++) {
+      expect(pickHumanMove(candidates, best, random).uci).toBe("d1h5");
+    }
+    const blunder = { best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 1 };
+    expect(pickHumanMove(candidates, blunder, random).uci).toBe("a2a4");
+  });
+
   it("throws without any candidate", () => {
     expect(() => pickHumanMove([], PROBABILITIES, Math.random)).toThrow();
   });
@@ -185,6 +201,31 @@ describe("pickHumanMove", () => {
 });
 
 describe("candidatesFromEval", () => {
+  it("gives the mate distance of the side to move", () => {
+    const positionEval: PositionEval = {
+      fen: "6k1/5ppp/8/8/8/8/8/R5K1 b - - 0 1",
+      depth: 8,
+      lines: [
+        {
+          multipv: 1,
+          depth: 8,
+          score: { kind: "mate", value: -2 },
+          pv: ["h7h6"],
+        },
+        {
+          multipv: 2,
+          depth: 8,
+          score: { kind: "mate", value: 1 },
+          pv: ["g8f8"],
+        },
+      ],
+    };
+    expect(candidatesFromEval(positionEval)).toEqual([
+      { uci: "h7h6", loss: 0, mateIn: 2 },
+      { uci: "g8f8", loss: 100 },
+    ]);
+  });
+
   const line = (multipv: number, uci: string, cp: number) => ({
     multipv,
     depth: 8,
@@ -226,6 +267,7 @@ describe("candidatesFromEval", () => {
     };
     const [best, mated] = candidatesFromEval(positionEval);
     expect(best).toEqual({ uci: "c7c5", loss: 0 });
+    expect(mated!.mateIn).toBeUndefined();
     expect(mated!.loss).toBeCloseTo(54.59, 2);
   });
 });
