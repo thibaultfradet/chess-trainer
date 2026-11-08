@@ -222,6 +222,17 @@ describe("analysesRepo", () => {
     expect(await analyses.get("pgn:a", 22, 1)).toBeUndefined();
     expect(await analyses.get("pgn:a", 18, 2)).toBeUndefined();
   });
+
+  it("lists the accuracies at a depth and algorithm version", async () => {
+    const accurate = analysis(18, 1);
+    accurate.players.white.accuracy = 87.4;
+    await analyses.put(accurate);
+    await analyses.put({ ...analysis(22, 1), gameId: "pgn:b" });
+    await analyses.put({ ...analysis(18, 2), gameId: "pgn:c" });
+    expect(await analyses.accuracies(18, 1)).toEqual(
+      new Map([["pgn:a", { white: 87.4, black: null }]]),
+    );
+  });
 });
 
 describe("coachTextsRepo", () => {

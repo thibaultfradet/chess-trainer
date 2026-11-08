@@ -193,6 +193,7 @@ export const fr = {
       import: "Importer",
       empty: "Aucune partie importée. Cliquez sur « Importer » pour commencer.",
       analyse: "Analyser",
+      viewReport: "Voir le rapport",
       showMore: "Afficher plus",
       filters: {
         label: "Filtres",
@@ -219,6 +220,7 @@ export const fr = {
         timeClass: "Cadence",
         opponent: "Adversaire",
         result: "Résultat",
+        accuracy: "Précision",
       },
       platforms: {
         pgn: "PGN",

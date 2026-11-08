@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameRecord } from "../../services/db/schema.ts";
 import type { SourcedImportError } from "../../services/import/importGames.ts";
 import {
+  accuracyLabel,
   apiEndText,
   apiProgressText,
   errorText,
@@ -192,5 +193,22 @@ describe("api import texts", () => {
       "Chess.com ne répond pas correctement : réessaie plus tard.",
     );
     expect(failed("network")).toBe("Erreur réseau : vérifie ta connexion.");
+  });
+});
+
+describe("accuracyLabel", () => {
+  const accuracies = { white: 87.4, black: null };
+
+  it("gives the accuracy of the user", () => {
+    expect(accuracyLabel(game({ userColor: "white" }), accuracies)).toBe(
+      "87,4",
+    );
+    expect(accuracyLabel(game({ userColor: "black" }), accuracies)).toBe("—");
+  });
+
+  it("gives both accuracies when the user color is unknown", () => {
+    expect(accuracyLabel(game({ userColor: null }), accuracies)).toBe(
+      "87,4 – —",
+    );
   });
 });

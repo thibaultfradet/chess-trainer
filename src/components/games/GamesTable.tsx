@@ -1,7 +1,9 @@
+import type { ByColor } from "chessops";
 import { fr } from "../../i18n/fr.ts";
 import type { GameRecord } from "../../services/db/schema.ts";
 import { ButtonLink } from "../common/Button.tsx";
 import {
+  accuracyLabel,
   formatDate,
   formatTimeClass,
   opponentLabel,
@@ -13,9 +15,11 @@ const labels = fr.pages.games;
 
 interface GamesTableProps {
   games: readonly GameRecord[];
+  /** Accuracies of the analysed games, by game id. */
+  accuracies: ReadonlyMap<string, ByColor<number | null>>;
 }
 
-export function GamesTable({ games }: GamesTableProps) {
+export function GamesTable({ games, accuracies }: GamesTableProps) {
   return (
     <table className={styles.table}>
       <thead>
@@ -25,29 +29,36 @@ export function GamesTable({ games }: GamesTableProps) {
           <th>{labels.columns.timeClass}</th>
           <th>{labels.columns.opponent}</th>
           <th>{labels.columns.result}</th>
+          <th>{labels.columns.accuracy}</th>
           <th />
         </tr>
       </thead>
       <tbody>
-        {games.map((game) => (
-          <tr key={game.id}>
-            <td>{formatDate(game.playedAt)}</td>
-            <td>{labels.platforms[game.platform]}</td>
-            <td>{formatTimeClass(game)}</td>
-            <td>{opponentLabel(game)}</td>
-            <td>
-              <ResultBadge game={game} />
-            </td>
-            <td className={styles.action}>
-              <ButtonLink
-                variant="secondary"
-                to={`/analyse/${encodeURIComponent(game.id)}`}
-              >
-                {labels.analyse}
-              </ButtonLink>
-            </td>
-          </tr>
-        ))}
+        {games.map((game) => {
+          const accuracy = accuracies.get(game.id);
+          return (
+            <tr key={game.id}>
+              <td>{formatDate(game.playedAt)}</td>
+              <td>{labels.platforms[game.platform]}</td>
+              <td>{formatTimeClass(game)}</td>
+              <td>{opponentLabel(game)}</td>
+              <td>
+                <ResultBadge game={game} />
+              </td>
+              <td className={styles.accuracy}>
+                {accuracy && accuracyLabel(game, accuracy)}
+              </td>
+              <td className={styles.action}>
+                <ButtonLink
+                  variant="secondary"
+                  to={`/analyse/${encodeURIComponent(game.id)}`}
+                >
+                  {accuracy ? labels.viewReport : labels.analyse}
+                </ButtonLink>
+              </td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

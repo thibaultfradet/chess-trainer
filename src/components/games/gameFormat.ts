@@ -1,6 +1,8 @@
 // Pure display helpers of the games page.
+import type { ByColor } from "chessops";
 import { fr } from "../../i18n/fr.ts";
 import type { GameRecord, GameResult } from "../../services/db/schema.ts";
+import { formatAccuracy } from "../analysis/analysisFormat.ts";
 import type {
   ApiImportEnd,
   ApiImportProgress,
@@ -63,6 +65,19 @@ export function opponentLabel(game: GameRecord): string {
     case null:
       return `${white} – ${black}`;
   }
+}
+
+/**
+ * Accuracy of the user (`87,4`), or of both players (`White – Black`) when
+ * the user color is unknown, as the opponent column.
+ */
+export function accuracyLabel(
+  game: GameRecord,
+  accuracies: ByColor<number | null>,
+): string {
+  return game.userColor === null
+    ? `${formatAccuracy(accuracies.white)} – ${formatAccuracy(accuracies.black)}`
+    : formatAccuracy(accuracies[game.userColor]);
 }
 
 export type ResultBadge =

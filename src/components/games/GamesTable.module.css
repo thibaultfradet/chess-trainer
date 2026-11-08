@@ -25,6 +25,11 @@
   background: var(--bg-elevated);
 }
 
+.table td.accuracy {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .table td.action {
   text-align: right;
 }
