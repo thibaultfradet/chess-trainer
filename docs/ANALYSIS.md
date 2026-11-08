@@ -162,3 +162,16 @@ Un coup qui serait une Erreur ou une Gaffe devient « Occasion manquée » si :
 - **B5.** Une analyse faite à une autre profondeur n'est pas affichée : la partie
   est réanalysée à la profondeur des réglages, en réutilisant les évaluations au
   moins aussi profondes.
+
+## Décisions (validées le 2026-10-25) : vitesse de l'analyse
+
+Mesures de l'utilisateur sur M4, binaire `stockfish-19.js` dans Node : à profondeur
+fixe, plus de threads n'accélère presque rien ; MultiPV 2 double le coût d'une
+recherche ; paralléliser entre positions est le vrai levier.
+
+- **P1.** Pool de **4 moteurs** en parallèle, `Threads = 2` et `Hash = 128` chacun
+  (voir `ARCHITECTURE.md`, « Pool de moteurs de l'analyse »).
+- **P2.** En suspens (question posée le 2026-10-25) : la recherche reste en
+  MultiPV 2 sur chaque position en attendant.
+- **P3.** Profondeur par défaut inchangée (18).
+- **P4.** Pas d'analyse progressive pour l'instant.

@@ -48,7 +48,8 @@ src/
     play/         tiers, clock, gameEnd, hint, undo, pgn (partie contre le bot)
   services/
     engine/       stockfishWorker.ts (lance le Worker Stockfish), EngineClient.ts
-                  (file d'attente UCI typée), uciParser.ts
+                  (file d'attente UCI typée), EnginePool.ts (moteurs en
+                  parallèle de l'analyse), uciParser.ts
     analysis/     analyzeGame.ts (pipeline d'analyse et cache)
     db/           schema.ts (Dexie), repositories (*Repo.ts)
     import/       pgn.ts, importGames.ts, chesscom.ts, lichess.ts, http.ts,
@@ -83,10 +84,27 @@ feuille de style `@lichess-org/chessground/assets/chessground.cburnett.css`.
   affiche pas (décision Q3).
 - **Moteur** : un `EngineClient` par instance de Worker. File d'attente de commandes
   UCI, annulation (`stop`), parsing `info … multipv … score cp|mate … pv …` vers des
-  types. Options : `Threads = max(1, hardwareConcurrency - 1)`, `Hash = 256`,
-  `UCI_ShowWDL = false`, `MultiPV = 2` pour l'analyse.
+  types. Options par défaut : `Threads = max(1, hardwareConcurrency - 1)`,
+  `Hash = 256`, `UCI_ShowWDL = false` ; `MultiPV = 2` pour l'analyse. Un client peut
+  être créé avec ses propres options, appliquées dès l'initialisation à la place des
+  valeurs par défaut : la mémoire d'un moteur WebAssembly ne diminue jamais, un
+  `Hash` par défaut alloué puis réduit resterait occupé. Une recherche peut être
+  limitée à certains coups (`searchmoves`).
   Deux instances pendant le jeu contre le bot : une bridée (bot) et une à pleine force
   (barre d'évaluation et indices).
+- **Pool de moteurs de l'analyse** (`EnginePool`, décision P1 de `ANALYSIS.md`) :
+  4 instances, `Threads = 2` et `Hash = 128` chacune, créées et initialisées en
+  parallèle au lancement de l'analyse. Une seule file de travail : chaque position va
+  au premier moteur libre, les résultats sont rangés par position et la progression
+  compte les positions terminées, dans n'importe quel ordre. `stop()` arrête toutes
+  les recherches et vide la file ; l'annulation arrête tout le pool, sans écriture
+  dans `analyses`. Une erreur d'un moteur arrête les autres et fait échouer l'analyse.
+- **Libération des moteurs** (page d'analyse) : une fois l'analyse finie ou annulée,
+  la page ne garde qu'un moteur du pool, pour le mode « Réessayer », le coach et la
+  menace ignorée, et libère les 3 autres. Ce moteur rejoint le pool d'une analyse
+  relancée. Après une erreur, tous les moteurs sont libérés. Sans moteur gardé (partie
+  déjà analysée), ces usages créent un moteur avec les options par défaut. Tout est
+  libéré en quittant la page.
 - **Évaluations** : toujours stockées du point de vue des Blancs ; le domaine les
   convertit au point de vue du joueur au trait.
 - **Cache** : clé d'analyse = `identifiant de la partie + profondeur + version de
