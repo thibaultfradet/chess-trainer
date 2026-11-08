@@ -49,10 +49,13 @@ export interface AnalysisProgress {
 
 export type ProgressListener = (progress: AnalysisProgress) => void;
 
-/** Rejection of a search cancelled by a preempting search. */
+/**
+ * Rejection of a search cancelled by a preempting search, or of a job
+ * dropped by a stopped engine pool.
+ */
 export class EngineCancelledError extends Error {
-  constructor() {
-    super("Search cancelled by a newer search");
+  constructor(message = "Search cancelled by a newer search") {
+    super(message);
     this.name = "EngineCancelledError";
   }
 }
