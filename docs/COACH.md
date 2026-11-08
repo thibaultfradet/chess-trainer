@@ -58,7 +58,8 @@ joué (ce que le coup a **permis**) et le meilleur coup du moteur (ce qui a ét�
   inventée. »
 - **User** : le JSON `MoveFacts` et la consigne de forme.
 - Options : `temperature: 0.3`, `stream: true` (affichage progressif), et
-  `think: false` pour les modèles à raisonnement.
+  `think: false`, envoyé à tous les modèles (il coupe le raisonnement de ceux qui en
+  ont un).
 
 ## 4. Validation de la sortie (`services/coach/validate.ts`)
 
@@ -121,7 +122,9 @@ Motifs (§2) :
   confirme encore le gain selon C9 (bilan sur 4 demi-coups à partir de ce coup,
   ou mat en 5 coups ou moins, ce coup compris).
 - **C11.** Les recherches de profondeur 10 utilisent le moteur de la page Analyse
-  (MultiPV 1) ; leurs résultats sont mis en cache dans `evaluations`.
+  (MultiPV 1) ; leurs résultats sont mis en cache dans `evaluations`. Une
+  évaluation en cache au moins aussi profonde (celle de l'analyse, par exemple) est
+  utilisée à leur place, comme pour le pipeline d'analyse (ANALYSIS B1).
 
 Faits (§1) :
 
@@ -158,8 +161,9 @@ Validation (§4) :
 
 - **C20.** Coups autorisés : coup joué, meilleur coup, `best.pv`, `reply`, coup et
   PV de la menace. Comparaison sans `+`, `#`, `=`, `!`, `?` (`0-0` lu `O-O`).
-- **C21.** Une case seule (« e4 ») est acceptée si elle apparaît dans les faits
-  (coup, case d'une pièce, d'un motif ou d'une prise).
+- **C21.** Une case seule (« e4 ») est acceptée si elle apparaît n'importe où dans
+  les faits (coup, case d'une pièce, d'un motif ou d'une prise, et aussi nom de
+  l'ouverture, par exemple « Polish Opening, with d5 »).
 - **C22.** Notation anglaise (`Nf3`, `Bb5`…) rejetée, même si le coup existe dans
   les faits. `Rf1` se lit en français (roi).
 - **C23.** Validation au fil du streaming (tokens complets, suivis d'un espace),
@@ -228,5 +232,6 @@ Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
   reste servi (comme les explications des coups).
 - **C34.** Fichiers : `domain/gameFacts.ts`, `services/coach/summarizeGame.ts`
   (orchestration, à la manière d'`explainMove.ts`), prompt et repli dans
-  `prompt.ts` et `fallback.ts`, `allowedTokens` de `validate.ts` généralisé à
-  une liste de coups.
+  `prompt.ts` et `fallback.ts`. Dans `validate.ts`, `summaryAllowedTokens`
+  s'ajoute à `allowedTokens` ; les deux partagent la construction des jetons
+  autorisés à partir d'une liste de coups.
