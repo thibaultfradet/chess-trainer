@@ -27,7 +27,8 @@ affiche sous la forme « ≈ 1600 ».
 - Le bot joue avec un léger délai simulé (300 à 800 ms), pour ne pas répondre
   instantanément.
 - **Annuler le coup** : annule ton dernier coup et la réponse du bot. Possible sans
-  limite. Compté et affiché dans le rapport final.
+  limite. Compté et affiché dans le rapport final. Pendant la réflexion du bot, il
+  n'annule que ton coup et interrompt sa recherche (comportement du code, à relire).
 - **Barre d'évaluation** masquable (bouton œil), masquée par défaut pendant la
   partie. Elle est calculée par une 2ᵉ instance de Stockfish à pleine force.
 - Fin de partie (mat, pat, abandon, temps, nulle par répétition / 50 coups /
@@ -41,7 +42,8 @@ affiche sous la forme « ≈ 1600 ».
 - **1er clic** sur « Indice » : surbrillance de la case de la pièce à jouer.
 - **2e clic** : flèche de la case de départ vers la case d'arrivée.
 - Un nouveau coup réinitialise l'indice.
-- Compteur « Indices : N » visible pendant la partie et repris dans le rapport.
+- Nombre d'indices visible pendant la partie sur le bouton, « Indice (N) »
+  (décision B12), et repris dans le rapport.
 
 ## Décisions (validées le 2026-10-24)
 
@@ -50,7 +52,8 @@ affiche sous la forme « ≈ 1600 ».
 - **B2.** Bouton œil pour afficher ou masquer la barre à tout moment pendant la
   partie ; elle est **masquée au départ** de chaque partie.
 - **B3.** Pas de badge « assistée » ; les compteurs d'indices et d'annulations
-  figurent seulement dans le rapport.
+  figurent seulement dans le rapport (le bouton « Indice (N) » affiche toutefois le
+  nombre d'indices, décision B12).
 - **B4.** Bouton **Abandonner** (avec confirmation) ; pas de nulle par accord.
 - **B5.** Pas de personnage : palier + Elo approximatif uniquement.
 
