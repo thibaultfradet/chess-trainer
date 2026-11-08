@@ -25,6 +25,11 @@ export type SearchOptions = SearchLimit & {
   /** Number of lines (MultiPV). Defaults to 1. */
   multiPv?: number;
   /**
+   * Moves the search is restricted to, UCI (`searchmoves`); every legal
+   * move when absent. Must not be empty.
+   */
+  searchMoves?: readonly string[];
+  /**
    * Cancels the running search (stop, then wait for its bestmove) and the
    * searches still waiting in the queue; their promises reject with
    * `EngineCancelledError`. Otherwise the search waits for its turn.
@@ -74,6 +79,17 @@ export function defaultEngineOptions(): Record<string, EngineOptionValue> {
     Hash: 256,
     UCI_ShowWDL: false,
   };
+}
+
+/** `go` command of a search. */
+function goCommand(options: SearchOptions): string {
+  const limit =
+    "depth" in options
+      ? `go depth ${options.depth}`
+      : `go movetime ${options.movetime}`;
+  return options.searchMoves
+    ? `${limit} searchmoves ${options.searchMoves.join(" ")}`
+    : limit;
 }
 
 interface SearchResult {
@@ -216,6 +232,9 @@ export class EngineClient {
     options: SearchOptions,
     onProgress?: ProgressListener,
   ): Promise<SearchResult> {
+    if (options.searchMoves?.length === 0) {
+      return Promise.reject(new Error("No move to search"));
+    }
     if (options.preempt) {
       this.cancelSearches();
     }
@@ -232,7 +251,7 @@ export class EngineClient {
 
   private runSearch(
     fen: string,
-    limit: SearchLimit,
+    options: SearchOptions,
     onProgress?: ProgressListener,
   ): Promise<SearchResult> {
     const lines = new Map<number, StoredLine>();
@@ -300,11 +319,7 @@ export class EngineClient {
       this.turn = fen.split(/\s+/)[1] === "b" ? "b" : "w";
       this.active = active;
       this.send(`position fen ${fen}`);
-      this.send(
-        "depth" in limit
-          ? `go depth ${limit.depth}`
-          : `go movetime ${limit.movetime}`,
-      );
+      this.send(goCommand(options));
     });
     return result.finally(() => {
       this.active = null;
