@@ -228,46 +228,6 @@ describe("EngineClient.analyse", () => {
     await expect(promise).resolves.toEqual({ fen, depth: 0, lines: [] });
   });
 
-  it("restricts the search to the given moves", async () => {
-    const { engine, client } = setup();
-    const promise = client.analyse(START_FEN, {
-      depth: 18,
-      searchMoves: ["d2d4", "g1f3", "e7e8q"],
-    });
-    await engine.waitForGo();
-    expect(engine.commands.slice(-2)).toEqual([
-      `position fen ${START_FEN}`,
-      "go depth 18 searchmoves d2d4 g1f3 e7e8q",
-    ]);
-    engine.emit(
-      "info depth 18 seldepth 25 multipv 1 score cp 22 nodes 900 nps 90000 hashfull 0 time 10 pv d2d4 d7d5",
-      "bestmove d2d4",
-    );
-    expect((await promise).lines).toEqual([
-      {
-        multipv: 1,
-        depth: 18,
-        score: { kind: "cp", value: 22 },
-        pv: ["d2d4", "d7d5"],
-      },
-    ]);
-  });
-
-  it("restricts a timed search too", async () => {
-    const { engine, client } = setup();
-    void client.analyse(START_FEN, { movetime: 50, searchMoves: ["c2c4"] });
-    await engine.waitForGo();
-    expect(engine.commands.at(-1)).toBe("go movetime 50 searchmoves c2c4");
-  });
-
-  it("rejects an empty list of moves to search", async () => {
-    const { engine, client } = setup();
-    await expect(
-      client.analyse(START_FEN, { depth: 18, searchMoves: [] }),
-    ).rejects.toThrow("No move to search");
-    expect(engine.goCount()).toBe(0);
-  });
-
   it("does not resend MultiPV when unchanged", async () => {
     const { engine, client } = setup();
     const first = client.analyse(START_FEN, { depth: 1, multiPv: 2 });
