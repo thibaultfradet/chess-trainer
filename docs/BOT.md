@@ -2,23 +2,87 @@
 
 ## 1. Niveaux
 
-Stockfish n'accepte pas `UCI_Elo` en dessous d'environ 1320. En dessous, on utilise
-`Skill Level` avec un temps de réflexion court.
+Paliers (décision H3) : **≈ 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000,
+2200**, plus **Maximum**. Les Elo affichés suivent l'**échelle Lichess** (H2) et
+sont présentés sous la forme « ≈ 1200 », avec la légende « Elo approximatif,
+échelle Lichess. ». Palier par défaut : ≈ 1000 (H6). Nom du bot dans le PGN des
+nouvelles parties : « Bot ≈ 1200 (Lichess) », ou « Stockfish (Maximum) » ; les
+parties déjà enregistrées gardent leur nom.
 
-| Palier | Elo visé (approx.) | Réglage UCI |
-|---|---|---|
-| Débutant | ≈ 400 | Skill Level 0, `go depth 1` |
-| Novice | ≈ 700 | Skill Level 2, `go depth 3` |
-| Amateur | ≈ 1000 | Skill Level 5, `go movetime 200` |
-| Intermédiaire | ≈ 1350 | UCI_LimitStrength, UCI_Elo 1350 |
-| Club | ≈ 1600 | UCI_Elo 1600 |
-| Confirmé | ≈ 1900 | UCI_Elo 1900 |
-| Expert | ≈ 2200 | UCI_Elo 2200 |
-| Maître | ≈ 2500 | UCI_Elo 2500 |
-| Maximum | ≈ 3500 | Pleine force, `go movetime 2000` |
+### Méthode : erreurs humaines (H1)
 
-Les Elo affichés sont indicatifs (échelle CCRL et non Elo humain en ligne). On les
-affiche sous la forme « ≈ 1600 ».
+Stockfish, même à son niveau le plus bas (`Skill Level 0`, `UCI_Elo 1320`), joue
+comme un humain de 1200-1500 et ne laisse jamais une pièce en prise. Les paliers
+≈ 400 à ≈ 2200 n'utilisent donc plus le bridage du moteur :
+
+1. Le moteur du bot, à pleine force (`UCI_LimitStrength false`, `Skill Level 20`),
+   calcule des coups candidats avec leur perte de win% par rapport au meilleur
+   (formule de `ANALYSIS.md` §1) :
+   - paliers ≤ 1200 : `MultiPV` = nombre de coups légaux (tous les coups, pour
+     pouvoir laisser une pièce en prise), `go depth 8` ;
+   - paliers 1400 à 2200 : `MultiPV 8`, `go depth 12`.
+2. Le bot tire une catégorie de qualité selon les probabilités de son palier :
+   Meilleur / Très bon (perte ≤ 2), Bon (2-5), Imprécision (5-10), Erreur (10-20),
+   Gaffe (> 20), les bandes de la classification.
+3. Il joue un candidat de cette catégorie, tiré uniformément (`humanMove.ts`).
+
+Le palier **Maximum** reste Stockfish à pleine force, `go movetime 2000`, sans
+couche d'erreurs.
+
+Temps de calcul d'un coup mesuré dans Chrome sur M4 (9 threads, table de hachage
+vide, 5 positions de 20 à 48 coups légaux) : 39 à 184 ms pour la profondeur 8 avec
+tous les coups, 45 à 473 ms pour la profondeur 12 en MultiPV 8, sous la limite de
+1,5 s fixée par le ticket.
+
+### Cibles (H5, validées le 2026-10-25)
+
+Jeu des humains de Lichess, mesuré avec **notre** classification (seuils de
+`ANALYSIS.md` §3 et précision Lichess) :
+
+| Palier | Précision moyenne | Imprécisions / 40 coups | Erreurs / 40 coups | Gaffes / 40 coups | Occasions manquées / 40 coups | Joueurs mesurés |
+|---|---|---|---|---|---|---|
+| ≈ 400 | 61,9 | 3,8 | 2,3 | 3,3 | 1,1 | extrapolé (H8) |
+| ≈ 600 | 64,8 | 3,8 | 2,3 | 3,0 | 1,0 | 846 |
+| ≈ 800 | 66,9 | 3,7 | 2,3 | 2,8 | 0,9 | 3 244 |
+| ≈ 1000 | 70,6 | 3,6 | 2,2 | 2,3 | 0,8 | 7 382 |
+| ≈ 1200 | 73,2 | 3,7 | 2,2 | 2,1 | 0,7 | 7 680 |
+| ≈ 1400 | 75,5 | 3,6 | 2,1 | 1,8 | 0,6 | 7 869 |
+| ≈ 1600 | 77,5 | 3,6 | 2,0 | 1,6 | 0,5 | 8 413 |
+| ≈ 1800 | 79,7 | 3,5 | 1,9 | 1,4 | 0,5 | 8 309 |
+| ≈ 2000 | 81,7 | 3,3 | 1,7 | 1,2 | 0,4 | 7 763 |
+| ≈ 2200 | 84,1 | 3,0 | 1,5 | 1,0 | 0,3 | 3 903 |
+
+**Source** : base open data Lichess,
+<https://database.lichess.org/standard/lichess_db_standard_rated_2026-09.pgn.zst>,
+400 premiers Mo du fichier : 1 229 984 parties, dont 124 674 avec l'analyse du
+serveur (`[%eval]`). Aucun tableau officiel de Lichess n'existe ; les sources
+publiées trouvées sont des billets de blog ou portent sur Chess.com, par exemple
+<https://lichess.org/@/jk_182/blog/looking-at-the-quality-of-rapid-and-blitz-games/X7XQmLgl>.
+
+**Méthode** (`scripts/lichess-targets.ts`) :
+- parties Rapide et Classique (H7), cadence estimée comme Lichess
+  (`base + 40 × incrément`) ; parties abandonnées sans jouer exclues ; au moins
+  20 demi-coups ;
+- chaque partie est classée par `classifyGame`, avec les évaluations du serveur
+  Lichess (le meilleur coup et la 2ᵉ ligne étant inconnus, Brillant et Excellent
+  ne sont pas détectés, ce qui ne change ni la précision ni les compteurs) ;
+- chaque joueur est rangé par son propre Elo, à ± 100 du palier ;
+- précision : moyenne des précisions par partie ; compteurs : total ramené à
+  40 coups non forcés du joueur, coups de théorie compris ;
+- une Occasion manquée remplace une Erreur ou une Gaffe (`ANALYSIS.md` §6) : elle
+  n'est pas comptée dans les gaffes, ni ici ni à la calibration ;
+- ≈ 400 : le plancher de Lichess aplatit les données (400 ≈ 600 ≈ 65 %, 106
+  joueurs seulement) ; la cible prolonge la pente de ≈ 600 à ≈ 1000 (H8).
+
+Limites : seules ~10 % des parties ont une analyse du serveur (joueurs qui la
+demandent) ; Lichess analyse plus profondément que la calibration (profondeur 14).
+
+### Calibration (H4)
+
+`scripts/calibrate-bots.ts` (lancé avec `tsx`) fait jouer le bot contre lui-même,
+puis analyse les parties avec `classifyGame` en profondeur 14. Critères bloquants :
+**± 3 points de précision** et **± 0,5 gaffe pour 40 coups** de la cible ; les
+imprécisions et erreurs sont de simples repères (H9).
 
 ## 2. Déroulement
 
@@ -108,3 +172,34 @@ Option recommandée, appliquée en l'absence de l'utilisateur, à relire.
 
 - **B22.** « Annuler le coup » reste possible pendant la réflexion du bot : il
   n'annule alors que ton coup et interrompt la recherche du bot.
+
+## Décisions (validées le 2026-10-25) : bot aux erreurs humaines
+
+Les paliers ≈ 400 à ≈ 2200 remplacent les 9 paliers de B1 ; B6 ne concerne plus
+que l'ancien bridage et n'a plus d'objet.
+
+- **H1.** Couche d'erreurs humaines (§1, Méthode).
+- **H2.** Échelle Lichess pour les Elo affichés.
+- **H3.** Paliers ≈ 400 à ≈ 2200 par pas de 200, plus Maximum (Stockfish pleine
+  force, `go movetime 2000`).
+- **H4.** Calibration par cibles et script de mesure.
+- **H5.** Cibles cherchées par l'agent et validées par l'utilisateur (§1).
+- **H6.** Palier par défaut à la première visite : ≈ 1000. Un choix mémorisé avec
+  un ancien identifiant de palier n'est pas reconnu : on revient à ≈ 1000.
+- **H7.** Cibles mesurées sur les parties Rapide et Classique de Lichess.
+- **H8.** ≈ 400 : prolongement linéaire de la pente de ≈ 600 à ≈ 1000
+  (61,9 % de précision, 3,3 gaffes pour 40 coups).
+- **H9.** Seuls ± 3 points de précision et ± 0,5 gaffe pour 40 coups sont
+  bloquants ; imprécisions et erreurs sont de simples repères.
+- **H10.** Calibration sur **N = 40 parties** par palier, jouées sur 4 moteurs en
+  parallèle, chaque invocation restant sous 20 min. Avec N = 10, l'erreur-type de
+  la précision moyenne (2,2 à 3,9 points chez les humains) valait la tolérance.
+- **H11.** Bande vide : le candidat dont la perte est la plus élevée parmi les
+  bandes moins graves, sinon la plus faible parmi les plus graves ; tirage
+  uniforme entre pertes égales.
+- **H12.** Si la catégorie tirée est « Meilleur / Très bon » et qu'un mat est
+  disponible parmi les candidats, le bot joue le mat le plus court (le win%
+  plafonne : sans cela, un bot gagnant pourrait ne jamais mater).
+- **H13.** Identifiants des paliers : `elo400` … `elo2200` et `maximum`.
+- **H14.** Le script d'extraction des cibles est gardé dans
+  `scripts/lichess-targets.ts`.
