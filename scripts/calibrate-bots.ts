@@ -3,7 +3,8 @@
 // with the app's domain (`classifyGame`) and compared to the targets.
 //
 //   pnpm exec tsx scripts/calibrate-bots.ts --tier 1000 [--games 40]
-//     [--depth 14] [--engines 4] [--seed 1] [--p 0.63,0.14,0.09,0.07,0.07]
+//     [--depth 14] [--engines 4] [--threads 2] [--seed 1]
+//     [--p 0.63,0.14,0.09,0.07,0.07]
 //
 // `--p` tries other probabilities (best, good, inaccuracy, mistake, blunder)
 // than those of `HUMAN_TIER_PROBABILITIES`. The engine is the same WASM build
@@ -131,9 +132,6 @@ export const BLUNDER_TOLERANCE = 0.5;
 /** Safety cap: a longer game stops there and is analysed as it stands. */
 const MAX_PLIES = 400;
 
-/** Options of each engine of the pool, as for the analysis (decision P1). */
-const ENGINE_OPTIONS = { Threads: 2, Hash: 128 };
-
 const REPORTED = ["inaccuracy", "mistake", "blunder", "miss"] as const;
 
 const { values: args } = parseArgs({
@@ -142,6 +140,7 @@ const { values: args } = parseArgs({
     games: { type: "string", default: "40" },
     depth: { type: "string", default: "14" },
     engines: { type: "string", default: "4" },
+    threads: { type: "string", default: "2" },
     seed: { type: "string", default: "1" },
     p: { type: "string" },
   },
@@ -154,6 +153,8 @@ if (!HUMAN_TIER_ELOS.includes(elo)) {
 const gameCount = Number(args.games);
 const depth = Number(args.depth);
 const engineCount = Number(args.engines);
+/** Options of each engine, by default those of the analysis pool (P1). */
+const engineOptions = { Threads: Number(args.threads), Hash: 128 };
 const seed = Number(args.seed);
 const probabilities: QualityProbabilities = args.p
   ? (Object.fromEntries(
@@ -262,7 +263,7 @@ let capped = 0;
 let next = 0;
 
 async function worker(): Promise<void> {
-  const engine = new EngineClient(connectNode, ENGINE_OPTIONS);
+  const engine = new EngineClient(connectNode, engineOptions);
   try {
     await engine.setOptions(HUMAN_TIER_ENGINE_OPTIONS);
     for (let index = next++; index < gameCount; index = next++) {
