@@ -1,0 +1,94 @@
+{
+  "tiers": {
+    "elo1000": {
+      "tier": "elo1000",
+      "probabilities": {
+        "best": 0.68,
+        "good": 0.05,
+        "inaccuracy": 0.08,
+        "mistake": 0.07,
+        "blunder": 0.12
+      },
+      "search": {
+        "multiPv": "all",
+        "depth": 8
+      },
+      "games": 40,
+      "depth": 14,
+      "seed": 11,
+      "measured": {
+        "accuracy": 68.09,
+        "inaccuracy": 2.38,
+        "mistake": 1.38,
+        "blunder": 2.26,
+        "miss": 0.22
+      },
+      "target": {
+        "accuracy": 70.6,
+        "inaccuracy": 3.6,
+        "mistake": 2.2,
+        "blunder": 2.3,
+        "miss": 0.8
+      },
+      "gap": {
+        "accuracy": -2.51,
+        "blunder": -0.04
+      },
+      "pass": true,
+      "results": {
+        "1-0": 18,
+        "0-1": 17,
+        "1/2-1/2": 5
+      },
+      "meanPlies": 104.43,
+      "cappedGames": 0,
+      "seconds": 310
+    }
+  },
+  "probes": [
+    {
+      "tier": "elo1000",
+      "probabilities": {
+        "best": 0.68,
+        "good": 0.05,
+        "inaccuracy": 0.08,
+        "mistake": 0.07,
+        "blunder": 0.12
+      },
+      "search": {
+        "multiPv": "all",
+        "depth": 8
+      },
+      "games": 40,
+      "depth": 14,
+      "seed": 11,
+      "measured": {
+        "accuracy": 68.09,
+        "inaccuracy": 2.38,
+        "mistake": 1.38,
+        "blunder": 2.26,
+        "miss": 0.22
+      },
+      "target": {
+        "accuracy": 70.6,
+        "inaccuracy": 3.6,
+        "mistake": 2.2,
+        "blunder": 2.3,
+        "miss": 0.8
+      },
+      "gap": {
+        "accuracy": -2.51,
+        "blunder": -0.04
+      },
+      "pass": true,
+      "results": {
+        "1-0": 18,
+        "0-1": 17,
+        "1/2-1/2": 5
+      },
+      "meanPlies": 104.43,
+      "cappedGames": 0,
+      "seconds": 310
+    }
+  ]
+}
