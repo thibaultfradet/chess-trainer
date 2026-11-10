@@ -1,5 +1,6 @@
 // Strength tiers of the bot, docs/BOT.md §1 and decision B1. Stockfish does
 // not accept `UCI_Elo` below about 1320: the lowest tiers use `Skill Level`.
+import type { QualityProbabilities } from "./humanMove.ts";
 
 export const BOT_TIERS = [
   "beginner",
@@ -90,3 +91,105 @@ export const BOT_DELAY_MAX_MS = 800;
 export function botDelay(random: number): number {
   return BOT_DELAY_MIN_MS + random * (BOT_DELAY_MAX_MS - BOT_DELAY_MIN_MS);
 }
+
+/** Elo of the tiers with human-like errors (decisions H2 and H3). */
+export const HUMAN_TIER_ELOS = [
+  400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200,
+] as const;
+
+export type HumanTierElo = (typeof HUMAN_TIER_ELOS)[number];
+
+/** Options of the bot engine with human-like errors: full strength (H1). */
+export const HUMAN_TIER_ENGINE_OPTIONS = FULL_STRENGTH;
+
+/**
+ * Search of the candidate moves (docs/BOT.md §1): every legal move up to
+ * ≈ 1200, so that a piece can be left en prise; the 8 best ones above.
+ */
+export type CandidateSearch =
+  { multiPv: "all"; depth: number } | { multiPv: number; depth: number };
+
+export function candidateSearch(elo: HumanTierElo): CandidateSearch {
+  return elo <= 1200 ? { multiPv: "all", depth: 8 } : { multiPv: 8, depth: 12 };
+}
+
+/**
+ * Probabilities of the move categories of each tier (decision H1), set by
+ * scripts/calibrate-bots.ts. Starting point: the share of each category in
+ * the moves of the Lichess players of the tier (docs/BOT.md §1).
+ */
+export const HUMAN_TIER_PROBABILITIES: Record<
+  HumanTierElo,
+  QualityProbabilities
+> = {
+  400: {
+    best: 0.56,
+    good: 0.16,
+    inaccuracy: 0.1,
+    mistake: 0.07,
+    blunder: 0.11,
+  },
+  600: {
+    best: 0.6,
+    good: 0.15,
+    inaccuracy: 0.09,
+    mistake: 0.07,
+    blunder: 0.09,
+  },
+  800: {
+    best: 0.61,
+    good: 0.15,
+    inaccuracy: 0.09,
+    mistake: 0.07,
+    blunder: 0.08,
+  },
+  1000: {
+    best: 0.63,
+    good: 0.14,
+    inaccuracy: 0.09,
+    mistake: 0.07,
+    blunder: 0.07,
+  },
+  1200: {
+    best: 0.64,
+    good: 0.15,
+    inaccuracy: 0.09,
+    mistake: 0.06,
+    blunder: 0.06,
+  },
+  1400: {
+    best: 0.65,
+    good: 0.15,
+    inaccuracy: 0.09,
+    mistake: 0.06,
+    blunder: 0.05,
+  },
+  1600: {
+    best: 0.66,
+    good: 0.15,
+    inaccuracy: 0.09,
+    mistake: 0.055,
+    blunder: 0.045,
+  },
+  1800: {
+    best: 0.675,
+    good: 0.145,
+    inaccuracy: 0.09,
+    mistake: 0.05,
+    blunder: 0.04,
+  },
+  2000: {
+    best: 0.695,
+    good: 0.145,
+    inaccuracy: 0.08,
+    mistake: 0.045,
+    blunder: 0.035,
+  },
+  2200: {
+    best: 0.72,
+    good: 0.14,
+    inaccuracy: 0.075,
+    mistake: 0.04,
+    blunder: 0.025,
+  },
+};
