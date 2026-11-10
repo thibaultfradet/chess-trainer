@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PositionEval } from "../types.ts";
 import {
+  bestWinPercent,
   candidatesFromEval,
   candidatesOfQuality,
   checkProbabilities,
@@ -158,6 +159,27 @@ describe("pickHumanMove", () => {
     expect(pickHumanMove(candidates, blunder, random).uci).toBe("a2a4");
   });
 
+  it("plays the best move of a decided position when the best category is drawn", () => {
+    const candidates: Candidate[] = [
+      { uci: "g1f3", loss: 1 },
+      { uci: "e2e4", loss: 0 },
+      { uci: "d2d4", loss: 1.5 },
+      { uci: "a2a4", loss: 40 },
+    ];
+    const random = seededRandom(5);
+    const best = { best: 1, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
+    for (let i = 0; i < 100; i++) {
+      expect(pickHumanMove(candidates, best, random, 95).uci).toBe("e2e4");
+    }
+    const played = new Set<string>();
+    for (let i = 0; i < 100; i++) {
+      played.add(pickHumanMove(candidates, best, random, 94.9).uci);
+    }
+    expect([...played].sort()).toEqual(["d2d4", "e2e4", "g1f3"]);
+    const blunder = { best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 1 };
+    expect(pickHumanMove(candidates, blunder, random, 99).uci).toBe("a2a4");
+  });
+
   it("throws without any candidate", () => {
     expect(() => pickHumanMove([], PROBABILITIES, Math.random)).toThrow();
   });
@@ -197,6 +219,25 @@ describe("pickHumanMove", () => {
         Math.abs(counts[quality] / 10_000 - PROBABILITIES[quality]),
       ).toBeLessThanOrEqual(0.02);
     }
+  });
+});
+
+describe("bestWinPercent", () => {
+  it("gives the win% of the best line for the side to move", () => {
+    const positionEval: PositionEval = {
+      fen: "6k1/5ppp/8/8/8/8/8/R5K1 b - - 0 1",
+      depth: 8,
+      lines: [
+        { multipv: 1, depth: 8, score: { kind: "cp", value: 0 }, pv: ["h7h6"] },
+        {
+          multipv: 2,
+          depth: 8,
+          score: { kind: "mate", value: 1 },
+          pv: ["g8f8"],
+        },
+      ],
+    };
+    expect(bestWinPercent(positionEval)).toBe(50);
   });
 });
 

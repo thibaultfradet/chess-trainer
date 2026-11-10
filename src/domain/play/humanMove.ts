@@ -1,6 +1,7 @@
 // Human-like move choice of the bot (decision H1 of docs/BOT.md): the engine
 // gives the candidate moves with their loss of win% against the best one, the
 // tier draws a quality category, then a candidate of that category.
+import type { Color } from "chessops";
 import { LOSS_THRESHOLDS } from "../classify.ts";
 import type { PositionEval } from "../types.ts";
 import { winPercentFor } from "../winPercent.ts";
@@ -144,15 +145,23 @@ export function shortestMate(
 }
 
 /**
+ * Win% of the best move from which the position is decided: the bot of the
+ * best category then plays the best move (decision H16).
+ */
+export const DECIDED_WIN_PERCENT = 95;
+
+/**
  * Move of the bot: draws a category with the probabilities of its tier,
  * then a candidate of that category, uniformly. When the best category is
- * drawn and a mate is available, the shortest mate is played (H12). A single
- * legal move is played without any draw.
+ * drawn, the shortest mate is played if any (H12), otherwise the best move
+ * if `bestWin`, the win% of the best move for the side to move, shows a
+ * decided position (H16). A single legal move is played without any draw.
  */
 export function pickHumanMove(
   candidates: readonly Candidate[],
   probabilities: QualityProbabilities,
   random: () => number,
+  bestWin?: number,
 ): Candidate {
   const [first] = candidates;
   if (!first) {
@@ -162,8 +171,28 @@ export function pickHumanMove(
     return first;
   }
   const quality = drawQuality(probabilities, random);
-  const mate = quality === "best" ? shortestMate(candidates) : undefined;
-  return mate ?? drawOne(candidatesOfQuality(candidates, quality), random);
+  if (quality === "best") {
+    const mate = shortestMate(candidates);
+    if (mate) {
+      return mate;
+    }
+    if (bestWin !== undefined && bestWin >= DECIDED_WIN_PERCENT) {
+      return candidates.reduce((best, c) => (c.loss < best.loss ? c : best));
+    }
+  }
+  return drawOne(candidatesOfQuality(candidates, quality), random);
+}
+
+function sideToMove(positionEval: PositionEval): Color {
+  return positionEval.fen.split(" ")[1] === "b" ? "black" : "white";
+}
+
+/** Win% of the best line of a search, for the side to move. */
+export function bestWinPercent(positionEval: PositionEval): number {
+  const turn = sideToMove(positionEval);
+  return Math.max(
+    ...positionEval.lines.map((line) => winPercentFor(line.score, turn)),
+  );
 }
 
 /**
@@ -172,7 +201,7 @@ export function pickHumanMove(
  * when it mates.
  */
 export function candidatesFromEval(positionEval: PositionEval): Candidate[] {
-  const turn = positionEval.fen.split(" ")[1] === "b" ? "black" : "white";
+  const turn = sideToMove(positionEval);
   const lines = positionEval.lines.filter((line) => line.pv.length > 0);
   const wins = lines.map((line) => winPercentFor(line.score, turn));
   const best = Math.max(...wins);
