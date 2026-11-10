@@ -1,15 +1,18 @@
-// Calibration of the bot tiers (docs/BOT.md §1, decisions H4 and H10): the
-// bot of a tier plays N games against itself, then the games are analysed
+// Calibration of the bot tiers (docs/BOT.md §1, decisions H4, H10 and H15):
+// the bot of a tier plays N games against itself, then the games are analysed
 // with the app's domain (`classifyGame`) and compared to the targets.
 //
 //   pnpm exec tsx scripts/calibrate-bots.ts --tier 1000 [--games 40]
-//     [--depth 14] [--engines 4] [--threads 2] [--seed 1]
-//     [--p 0.63,0.14,0.09,0.07,0.07]
+//     [--depth 14] [--engines 8] [--threads 1] [--seed 1]
+//     [--p 0.63,0.14,0.09,0.07,0.07] [--record]
 //
 // `--p` tries other probabilities (best, good, inaccuracy, mistake, blunder)
-// than those of `HUMAN_TIER_PROBABILITIES`. The engine is the same WASM build
-// as the app, run by Node.
+// than those of `HUMAN_TIER_PROBABILITIES`. `--record` adds the report to
+// scripts/calibration-results.json: to `probes` always, and as the result of
+// the tier when it has 40 games or more and meets the targets. The engine is
+// the same WASM build as the app, run by Node.
 import { spawn } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
@@ -21,6 +24,7 @@ import {
 } from "../src/domain/classify.ts";
 import { positionEnd } from "../src/domain/play/gameEnd.ts";
 import {
+  bestWinPercent,
   candidatesFromEval,
   checkProbabilities,
   MOVE_QUALITIES,
@@ -139,8 +143,9 @@ const { values: args } = parseArgs({
     tier: { type: "string" },
     games: { type: "string", default: "40" },
     depth: { type: "string", default: "14" },
-    engines: { type: "string", default: "4" },
-    threads: { type: "string", default: "2" },
+    engines: { type: "string", default: "8" },
+    threads: { type: "string", default: "1" },
+    record: { type: "boolean", default: false },
     seed: { type: "string", default: "1" },
     p: { type: "string" },
   },
@@ -153,7 +158,7 @@ if (!HUMAN_TIER_ELOS.includes(elo)) {
 const gameCount = Number(args.games);
 const depth = Number(args.depth);
 const engineCount = Number(args.engines);
-/** Options of each engine, by default those of the analysis pool (P1). */
+/** Options of each engine: one thread is enough at a fixed depth (H15). */
 const engineOptions = { Threads: Number(args.threads), Hash: 128 };
 const seed = Number(args.seed);
 const probabilities: QualityProbabilities = args.p
@@ -225,6 +230,7 @@ async function playGame(
       candidatesFromEval(positionEval),
       probabilities,
       random,
+      bestWinPercent(positionEval),
     );
     playUci(pos, uci);
     moves.push(uci);
@@ -326,6 +332,20 @@ const report = {
   seconds: Math.round((Date.now() - started) / 1000),
 };
 console.log(JSON.stringify(report, null, 2));
+
+if (args.record) {
+  const file = new URL("./calibration-results.json", import.meta.url);
+  const saved = (
+    existsSync(file)
+      ? JSON.parse(readFileSync(file, "utf8"))
+      : { tiers: {}, probes: [] }
+  ) as { tiers: Record<string, unknown>; probes: unknown[] };
+  saved.probes.push(report);
+  if (report.pass && gameCount >= 40) {
+    saved.tiers[report.tier] = report;
+  }
+  writeFileSync(file, `${JSON.stringify(saved, null, 2)}\n`);
+}
 
 function round(value: number): number {
   return Math.round(value * 100) / 100;
