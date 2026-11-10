@@ -206,3 +206,12 @@ que l'ancien bridage et n'a plus d'objet.
 - **H13.** Identifiants des paliers : `elo400` … `elo2200` et `maximum`.
 - **H14.** Le script d'extraction des cibles est gardé dans
   `scripts/lichess-targets.ts`.
+- **H15.** La calibration utilise **8 moteurs × 1 thread** (mesures exploratoires
+  et mesure finale à N = 40) : à profondeur fixe, un thread suffit, et 8 moteurs
+  vont 3,4 fois plus vite que 4 × 2 (environ 6 min pour 40 parties au lieu de 19).
+  Remplace les « 4 moteurs » de H10.
+- **H16.** Si la catégorie tirée est « Meilleur / Très bon » et que le win% du
+  meilleur coup est ≥ 95, le bot joue le meilleur coup : dans une position
+  décidée, presque tous les coups perdent ≤ 2 points et le tirage uniforme
+  faisait tourner le bot en rond (parties de 124 à 146 demi-coups, un tiers de
+  nulles au palier ≈ 1000). Le mat le plus court (H12) reste prioritaire.
