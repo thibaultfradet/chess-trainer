@@ -74,6 +74,9 @@ publiées trouvées sont des billets de blog ou portent sur Chess.com, par exemp
 - ≈ 400 : le plancher de Lichess aplatit les données (400 ≈ 600 ≈ 65 %, 106
   joueurs seulement) ; la cible prolonge la pente de ≈ 600 à ≈ 1000 (H8).
 
+La mesure du tableau a gardé au plus 7 200 joueurs par palier et par cadence ;
+le script, qui les garde tous, donne les mêmes valeurs à 0,2 point près.
+
 Limites : seules ~10 % des parties ont une analyse du serveur (joueurs qui la
 demandent) ; Lichess analyse plus profondément que la calibration (profondeur 14).
 
