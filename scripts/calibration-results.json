@@ -87,6 +87,50 @@
       "meanPlies": 70.9,
       "cappedGames": 0,
       "seconds": 244
+    },
+    "elo800": {
+      "tier": "elo800",
+      "probabilities": {
+        "best": 0.68,
+        "good": 0.04,
+        "inaccuracy": 0.07,
+        "mistake": 0.06,
+        "blunder": 0.15
+      },
+      "search": {
+        "multiPv": "all",
+        "depth": 8
+      },
+      "games": 40,
+      "depth": 14,
+      "seed": 8,
+      "measured": {
+        "accuracy": 64.82,
+        "inaccuracy": 2.21,
+        "mistake": 1.23,
+        "blunder": 2.8,
+        "miss": 0.29
+      },
+      "target": {
+        "accuracy": 66.9,
+        "inaccuracy": 3.7,
+        "mistake": 2.3,
+        "blunder": 2.8,
+        "miss": 0.9
+      },
+      "gap": {
+        "accuracy": -2.08,
+        "blunder": 0
+      },
+      "pass": true,
+      "results": {
+        "1-0": 17,
+        "0-1": 15,
+        "1/2-1/2": 8
+      },
+      "meanPlies": 87.73,
+      "cappedGames": 0,
+      "seconds": 266
     }
   },
   "probes": [
@@ -265,6 +309,50 @@
       "meanPlies": 70.9,
       "cappedGames": 0,
       "seconds": 244
+    },
+    {
+      "tier": "elo800",
+      "probabilities": {
+        "best": 0.68,
+        "good": 0.04,
+        "inaccuracy": 0.07,
+        "mistake": 0.06,
+        "blunder": 0.15
+      },
+      "search": {
+        "multiPv": "all",
+        "depth": 8
+      },
+      "games": 40,
+      "depth": 14,
+      "seed": 8,
+      "measured": {
+        "accuracy": 64.82,
+        "inaccuracy": 2.21,
+        "mistake": 1.23,
+        "blunder": 2.8,
+        "miss": 0.29
+      },
+      "target": {
+        "accuracy": 66.9,
+        "inaccuracy": 3.7,
+        "mistake": 2.3,
+        "blunder": 2.8,
+        "miss": 0.9
+      },
+      "gap": {
+        "accuracy": -2.08,
+        "blunder": 0
+      },
+      "pass": true,
+      "results": {
+        "1-0": 17,
+        "0-1": 15,
+        "1/2-1/2": 8
+      },
+      "meanPlies": 87.73,
+      "cappedGames": 0,
+      "seconds": 266
     }
   ]
 }
