@@ -7,7 +7,7 @@ import {
 } from "../../domain/play/clock.ts";
 import { endResult, type GameEnd } from "../../domain/play/gameEnd.ts";
 import { botGamePgn, pgnDate } from "../../domain/play/pgn.ts";
-import { TIER_ELO, type BotTier } from "../../domain/play/tiers.ts";
+import { tierElo, type BotTier } from "../../domain/play/tiers.ts";
 import { fr } from "../../i18n/fr.ts";
 import type { GameRecord, Usernames } from "../db/schema.ts";
 import { timeClassOf } from "../import/pgn.ts";
@@ -21,9 +21,11 @@ export function userPlayerName(usernames: Usernames): string {
   );
 }
 
-/** « Stockfish (Club ≈ 1600) ». */
+/** « Bot ≈ 1200 (Lichess) » or « Stockfish (Maximum) ». */
 export function botPlayerName(tier: BotTier): string {
-  return labels.record.bot(labels.tiers[tier], TIER_ELO[tier]);
+  return tier === "maximum"
+    ? labels.record.maximum
+    : labels.record.bot(tierElo(tier));
 }
 
 /** `bot:` + a random UUID. */

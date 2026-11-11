@@ -385,18 +385,12 @@ export const fr = {
       },
       moves: "Coups",
       tiers: {
-        beginner: "Débutant",
-        novice: "Novice",
-        amateur: "Amateur",
-        intermediate: "Intermédiaire",
-        club: "Club",
-        advanced: "Confirmé",
-        expert: "Expert",
-        master: "Maître",
         maximum: "Maximum",
       },
-      /** `Club · ≈ 1600`, in the list of tiers. */
-      tierOption: (tier: string, elo: number) => `${tier} · ≈ ${elo}`,
+      /** `≈ 1600`, in the list of tiers. */
+      tierOption: (elo: number) => `≈ ${elo}`,
+      /** Under the list of tiers. */
+      tierLegend: "Elo approximatif, échelle Lichess.",
       colors: {
         white: "Blancs",
         random: "Aléatoire",
@@ -449,7 +443,8 @@ export const fr = {
       record: {
         event: "Partie contre le bot",
         me: "Moi",
-        bot: (tier: string, elo: number) => `Stockfish (${tier} ≈ ${elo})`,
+        bot: (elo: number) => `Bot ≈ ${elo} (Lichess)`,
+        maximum: "Stockfish (Maximum)",
       },
     },
     settings: {

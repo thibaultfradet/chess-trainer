@@ -35,7 +35,8 @@ import {
 import {
   candidateSearch,
   HUMAN_TIER_ELOS,
-  HUMAN_TIER_ENGINE_OPTIONS,
+  BOT_ENGINE_OPTIONS,
+  candidateMultiPv,
   HUMAN_TIER_PROBABILITIES,
   type HumanTierElo,
 } from "../src/domain/play/tiers.ts";
@@ -220,8 +221,7 @@ async function playGame(
       return { moves, fens, result: "*", capped: true };
     }
     const fen = fens.at(-1)!;
-    const multiPv =
-      search.multiPv === "all" ? countLegalMoves(pos) : search.multiPv;
+    const multiPv = candidateMultiPv(search, countLegalMoves(pos));
     const positionEval = await engine.analyse(fen, {
       depth: search.depth,
       multiPv,
@@ -271,7 +271,7 @@ let next = 0;
 async function worker(): Promise<void> {
   const engine = new EngineClient(connectNode, engineOptions);
   try {
-    await engine.setOptions(HUMAN_TIER_ENGINE_OPTIONS);
+    await engine.setOptions(BOT_ENGINE_OPTIONS);
     for (let index = next++; index < gameCount; index = next++) {
       const game = await playGame(engine, seededRandom(seed * 100_003 + index));
       const classification = await analyseGame(engine, game);

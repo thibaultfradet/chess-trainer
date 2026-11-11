@@ -43,6 +43,7 @@ export function SetupPanel() {
             onChange={(tier) => setSetup({ tier })}
             labelledBy={tierId}
           />
+          <p className={styles.legend}>{labels.tierLegend}</p>
         </section>
         <section className={styles.section}>
           <h2 id={colorId} className={styles.heading}>

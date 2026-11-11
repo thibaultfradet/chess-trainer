@@ -12,7 +12,7 @@ const STARTED_AT = new Date(2026, 9, 24, 15, 30).getTime();
 
 const GAME: FinishedBotGame = {
   id: "bot:1234",
-  tier: "club",
+  tier: "elo1200",
   userColor: "white",
   userName: "alice",
   timeControl: "3+2",
@@ -31,9 +31,9 @@ describe("player names", () => {
   });
 
   it("names the bot after its tier", () => {
-    expect(botPlayerName("club")).toBe("Stockfish (Club ≈ 1600)");
-    expect(botPlayerName("advanced")).toBe("Stockfish (Confirmé ≈ 1900)");
-    expect(botPlayerName("maximum")).toBe("Stockfish (Maximum ≈ 3500)");
+    expect(botPlayerName("elo1200")).toBe("Bot ≈ 1200 (Lichess)");
+    expect(botPlayerName("elo2200")).toBe("Bot ≈ 2200 (Lichess)");
+    expect(botPlayerName("maximum")).toBe("Stockfish (Maximum)");
   });
 
   it("prefixes the game id", () => {
@@ -48,7 +48,7 @@ describe("botGameRecord", () => {
       id: "bot:1234",
       platform: "bot",
       white: "alice",
-      black: "Stockfish (Club ≈ 1600)",
+      black: "Bot ≈ 1200 (Lichess)",
       whiteElo: null,
       blackElo: null,
       result: "0-1",
@@ -60,7 +60,7 @@ describe("botGameRecord", () => {
         '[Event "Partie contre le bot"]',
         '[Date "2026.10.24"]',
         '[White "alice"]',
-        '[Black "Stockfish (Club ≈ 1600)"]',
+        '[Black "Bot ≈ 1200 (Lichess)"]',
         '[Result "0-1"]',
         '[TimeControl "180+2"]',
         "",
@@ -75,7 +75,7 @@ describe("botGameRecord", () => {
 
   it("puts the user on the Black side", () => {
     const record = botGameRecord({ ...GAME, userColor: "black" });
-    expect(record.white).toBe("Stockfish (Club ≈ 1600)");
+    expect(record.white).toBe("Bot ≈ 1200 (Lichess)");
     expect(record.black).toBe("alice");
     expect(record.userColor).toBe("black");
   });

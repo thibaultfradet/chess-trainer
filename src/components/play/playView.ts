@@ -3,16 +3,18 @@
 import type { Color, SquareName } from "chessops";
 import type { GameEnd } from "../../domain/play/gameEnd.ts";
 import { moveSquares, type HintStep } from "../../domain/play/hint.ts";
-import { TIER_ELO, type BotTier } from "../../domain/play/tiers.ts";
+import { tierElo, type BotTier } from "../../domain/play/tiers.ts";
 import { fr } from "../../i18n/fr.ts";
 import type { BestMove } from "../../stores/playStore.ts";
 import type { BoardShape } from "../board/Board.tsx";
 
 const labels = fr.pages.play;
 
-/** `Club · ≈ 1600`, in the list of tiers. */
+/** `≈ 1600` or `Maximum`, in the list of tiers. */
 export function tierOptionLabel(tier: BotTier): string {
-  return labels.tierOption(labels.tiers[tier], TIER_ELO[tier]);
+  return tier === "maximum"
+    ? labels.tiers.maximum
+    : labels.tierOption(tierElo(tier));
 }
 
 /**

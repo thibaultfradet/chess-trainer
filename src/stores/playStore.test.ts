@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { remainingTime } from "../domain/play/clock.ts";
-import { TIER_ENGINE_OPTIONS } from "../domain/play/tiers.ts";
+import { BOT_ENGINE_OPTIONS } from "../domain/play/tiers.ts";
 import type { PositionEval } from "../domain/types.ts";
 import type {
   GameRecord,
@@ -172,11 +172,17 @@ async function startGame(h: Harness, changes: Partial<PlaySetup> = {}) {
   h.store.getState().start();
 }
 
-/** Resolves the bot search with `uci` and waits for the simulated delay. */
+/**
+ * Resolves the bot search with `uci`, as the single candidate of a tier with
+ * human-like errors or the best move of Maximum, and waits for the simulated
+ * delay.
+ */
 async function botPlays(h: Harness, uci: string) {
   const search = h.bot.pending;
-  expect(search?.kind).toBe("bestMove");
-  search?.resolve(uci as never);
+  expect(search).toBeDefined();
+  search?.resolve(
+    (search.kind === "analyse" ? evalOf(search.fen, [uci]) : uci) as never,
+  );
   await vi.advanceTimersByTimeAsync(800);
 }
 
@@ -198,7 +204,7 @@ describe("setup", () => {
     await state(h).init();
     expect(state(h).status).toBe("setup");
     expect(state(h).setup).toEqual({
-      tier: "club",
+      tier: "elo1000",
       color: "white",
       timeControl: "none",
     });
@@ -208,10 +214,10 @@ describe("setup", () => {
   it("remembers the last choices", async () => {
     const h = setup();
     await state(h).init();
-    state(h).setSetup({ tier: "expert", timeControl: "5+0" });
+    state(h).setSetup({ tier: "elo2000", timeControl: "5+0" });
     await vi.runAllTimersAsync();
     const saved = {
-      tier: "expert",
+      tier: "elo2000",
       color: "white",
       timeControl: "5+0",
     };
@@ -222,16 +228,31 @@ describe("setup", () => {
     await state(next).init();
     expect(state(next).setup).toEqual({ ...saved, color: "black" });
   });
+
+  it("falls back on the 1000 tier for a tier of an older version", async () => {
+    const h = setup();
+    h.settings.set("playSetup", {
+      tier: "club",
+      color: "black",
+      timeControl: "5+0",
+    } as unknown as PlaySetup);
+    await state(h).init();
+    expect(state(h).setup).toEqual({
+      tier: "elo1000",
+      color: "black",
+      timeControl: "5+0",
+    });
+  });
 });
 
 describe("game", () => {
   it("sets the tier on the bot and evaluates at full strength", async () => {
     const h = setup();
-    await startGame(h, { tier: "beginner" });
+    await startGame(h, { tier: "elo400" });
     expect(state(h).status).toBe("playing");
     expect(state(h).game?.userColor).toBe("white");
     expect(h.engines).toHaveLength(2);
-    expect(h.bot.options).toEqual([TIER_ENGINE_OPTIONS.beginner]);
+    expect(h.bot.options).toEqual([BOT_ENGINE_OPTIONS]);
     expect(h.full.pending).toMatchObject({
       kind: "analyse",
       fen: START_FEN,
@@ -241,13 +262,35 @@ describe("game", () => {
     expect(state(h).evalVisible).toBe(false);
   });
 
-  it("answers after the simulated delay, with the tier search limit", async () => {
+  it("answers after the simulated delay, with the candidates of its tier", async () => {
     const h = setup({ random: 0.5 });
     await startGame(h);
     state(h).move("e2e4");
     expect(state(h).botThinking).toBe(true);
-    expect(h.bot.pending?.options).toEqual({ movetime: 1000, preempt: true });
-    h.bot.pending?.resolve("e7e5" as never);
+    // ≈ 1000: every legal move, depth 8.
+    expect(h.bot.pending).toMatchObject({
+      kind: "analyse",
+      options: { depth: 8, multiPv: 20, preempt: true },
+    });
+    const fen = h.bot.pending!.fen;
+    h.bot.pending?.resolve({
+      fen,
+      depth: 8,
+      lines: [
+        {
+          multipv: 1,
+          depth: 8,
+          score: { kind: "cp", value: 30 },
+          pv: ["e7e5"],
+        },
+        {
+          multipv: 2,
+          depth: 8,
+          score: { kind: "cp", value: 900 },
+          pv: ["f7f6"],
+        },
+      ],
+    } as never);
     await vi.advanceTimersByTimeAsync(549);
     expect(state(h).moves).toEqual(["e2e4"]);
     await vi.advanceTimersByTimeAsync(1);
@@ -268,10 +311,12 @@ describe("game", () => {
 
   it("lets the bot open when the user plays Black", async () => {
     const h = setup();
-    await startGame(h, { color: "black", tier: "novice" });
+    await startGame(h, { color: "black", tier: "elo1400" });
+    // ≈ 1400 and above: 8 lines, depth 12.
     expect(h.bot.pending).toMatchObject({
+      kind: "analyse",
       fen: START_FEN,
-      options: { depth: 3, preempt: true },
+      options: { depth: 12, multiPv: 8, preempt: true },
     });
     state(h).move("e7e5");
     expect(state(h).moves).toEqual([]);
@@ -382,7 +427,7 @@ describe("undo", () => {
       botThinking: false,
       undosUsed: 1,
     });
-    search?.resolve("e7e5" as never);
+    search?.resolve(evalOf(search.fen, ["e7e5"]) as never);
     await vi.advanceTimersByTimeAsync(1000);
     expect(state(h).moves).toEqual([]);
   });
@@ -391,7 +436,8 @@ describe("undo", () => {
     const h = setup();
     await startGame(h);
     state(h).move("e2e4");
-    h.bot.pending?.resolve("e7e5" as never);
+    const search = h.bot.pending;
+    search?.resolve(evalOf(search.fen, ["e7e5"]) as never);
     await vi.advanceTimersByTimeAsync(100);
     state(h).undo();
     await vi.advanceTimersByTimeAsync(1000);
@@ -494,7 +540,7 @@ describe("end of the game", () => {
       id: "bot:uuid-1",
       platform: "bot",
       white: "lia",
-      black: "Stockfish (Club ≈ 1600)",
+      black: "Bot ≈ 1000 (Lichess)",
       result: "0-1",
       timeControl: "180+2",
       timeClass: "blitz",
@@ -538,16 +584,16 @@ describe("end of the game", () => {
 
   it("closes the result modal and goes back to the setup", async () => {
     const h = setup();
-    await startGame(h, { tier: "expert" });
+    await startGame(h, { tier: "elo2000" });
     state(h).resign();
     state(h).closeResult();
     expect(state(h).resultOpen).toBe(false);
     state(h).newGame();
     expect(state(h)).toMatchObject({ status: "setup", game: null });
-    expect(state(h).setup.tier).toBe("expert");
+    expect(state(h).setup.tier).toBe("elo2000");
     state(h).start();
     expect(h.engines).toHaveLength(2);
-    expect(h.bot.options.at(-1)).toEqual(TIER_ENGINE_OPTIONS.expert);
+    expect(h.bot.options.at(-1)).toEqual(BOT_ENGINE_OPTIONS);
   });
 });
 

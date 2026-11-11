@@ -1,87 +1,89 @@
 import { describe, expect, it } from "vitest";
+import { MOVE_QUALITIES, checkProbabilities } from "./humanMove.ts";
 import {
+  BOT_ENGINE_OPTIONS,
   BOT_TIERS,
   botDelay,
-  TIER_ELO,
-  TIER_ENGINE_OPTIONS,
-  TIER_SEARCH_LIMITS,
+  candidateMultiPv,
+  candidateSearch,
+  DEFAULT_BOT_TIER,
+  HUMAN_TIER_ELOS,
+  HUMAN_TIER_PROBABILITIES,
+  isBotTier,
+  MAXIMUM_SEARCH,
+  tierElo,
 } from "./tiers.ts";
 
 describe("bot tiers", () => {
-  it("lists the nine tiers from the weakest to the strongest", () => {
+  it("lists ≈ 400 to ≈ 2200 by steps of 200, then Maximum", () => {
     expect(BOT_TIERS).toEqual([
-      "beginner",
-      "novice",
-      "amateur",
-      "intermediate",
-      "club",
-      "advanced",
-      "expert",
-      "master",
+      "elo400",
+      "elo600",
+      "elo800",
+      "elo1000",
+      "elo1200",
+      "elo1400",
+      "elo1600",
+      "elo1800",
+      "elo2000",
+      "elo2200",
       "maximum",
     ]);
-    const elos = BOT_TIERS.map((tier) => TIER_ELO[tier]);
-    expect(elos).toEqual([400, 700, 1000, 1350, 1600, 1900, 2200, 2500, 3500]);
+    expect(
+      BOT_TIERS.slice(0, -1).map((tier) => tierElo(tier as never)),
+    ).toEqual([...HUMAN_TIER_ELOS]);
   });
 
-  it("uses the skill level below the Stockfish Elo floor", () => {
-    expect(TIER_ENGINE_OPTIONS.beginner).toEqual({
-      UCI_LimitStrength: false,
-      "Skill Level": 0,
-    });
-    expect(TIER_ENGINE_OPTIONS.novice).toEqual({
-      UCI_LimitStrength: false,
-      "Skill Level": 2,
-    });
-    expect(TIER_ENGINE_OPTIONS.amateur).toEqual({
-      UCI_LimitStrength: false,
-      "Skill Level": 5,
-    });
-  });
-
-  it("limits the strength to the Elo of the middle tiers", () => {
-    const limited = {
-      intermediate: 1350,
-      club: 1600,
-      advanced: 1900,
-      expert: 2200,
-      master: 2500,
-    } as const;
-    for (const [tier, elo] of Object.entries(limited)) {
-      expect(TIER_ENGINE_OPTIONS[tier as keyof typeof limited]).toEqual({
-        UCI_LimitStrength: true,
-        UCI_Elo: elo,
-        "Skill Level": 20,
-      });
+  it("starts at ≈ 1000 and does not recognize the older tiers", () => {
+    expect(DEFAULT_BOT_TIER).toBe("elo1000");
+    expect(isBotTier("elo1400")).toBe(true);
+    expect(isBotTier("maximum")).toBe(true);
+    for (const old of [
+      "beginner",
+      "club",
+      "master",
+      "elo500",
+      undefined,
+      1000,
+    ]) {
+      expect(isBotTier(old)).toBe(false);
     }
   });
 
-  it("plays at full strength on the maximum tier", () => {
-    expect(TIER_ENGINE_OPTIONS.maximum).toEqual({
+  it("plays at full strength on every tier", () => {
+    expect(BOT_ENGINE_OPTIONS).toEqual({
       UCI_LimitStrength: false,
       "Skill Level": 20,
     });
+    expect(MAXIMUM_SEARCH).toEqual({ movetime: 2000 });
   });
 });
 
-describe("tier search limits", () => {
-  it("searches to a fixed depth on the two lowest tiers", () => {
-    expect(TIER_SEARCH_LIMITS.beginner).toEqual({ depth: 1 });
-    expect(TIER_SEARCH_LIMITS.novice).toEqual({ depth: 3 });
+describe("candidate search", () => {
+  it("searches every legal move at depth 8 up to ≈ 1200", () => {
+    for (const elo of [400, 600, 800, 1000, 1200] as const) {
+      expect(candidateSearch(elo)).toEqual({ multiPv: "all", depth: 8 });
+      expect(candidateMultiPv(candidateSearch(elo), 34)).toBe(34);
+    }
   });
 
-  it("searches for a fixed time on the other tiers", () => {
-    expect(TIER_SEARCH_LIMITS.amateur).toEqual({ movetime: 200 });
-    for (const tier of [
-      "intermediate",
-      "club",
-      "advanced",
-      "expert",
-      "master",
-    ] as const) {
-      expect(TIER_SEARCH_LIMITS[tier]).toEqual({ movetime: 1000 });
+  it("searches 8 lines at depth 12 from ≈ 1400", () => {
+    for (const elo of [1400, 1600, 1800, 2000, 2200] as const) {
+      expect(candidateSearch(elo)).toEqual({ multiPv: 8, depth: 12 });
+      expect(candidateMultiPv(candidateSearch(elo), 34)).toBe(8);
     }
-    expect(TIER_SEARCH_LIMITS.maximum).toEqual({ movetime: 2000 });
+  });
+});
+
+describe("tier probabilities", () => {
+  it("gives every tier probabilities summing to 1", () => {
+    for (const elo of HUMAN_TIER_ELOS) {
+      const probabilities = HUMAN_TIER_PROBABILITIES[elo];
+      expect(Object.keys(probabilities).sort()).toEqual(
+        [...MOVE_QUALITIES].sort(),
+      );
+      expect(() => checkProbabilities(probabilities)).not.toThrow();
+    }
   });
 });
 

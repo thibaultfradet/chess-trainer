@@ -12,10 +12,10 @@ const FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const BEST = { fen: FEN, uci: "g1f3" };
 
 describe("tierOptionLabel", () => {
-  it("writes the tier and its approximate Elo", () => {
-    expect(tierOptionLabel("club")).toBe("Club · ≈ 1600");
-    expect(tierOptionLabel("beginner")).toBe("Débutant · ≈ 400");
-    expect(tierOptionLabel("maximum")).toBe("Maximum · ≈ 3500");
+  it("writes the approximate Elo of the tier", () => {
+    expect(tierOptionLabel("elo1600")).toBe("≈ 1600");
+    expect(tierOptionLabel("elo400")).toBe("≈ 400");
+    expect(tierOptionLabel("maximum")).toBe("Maximum");
   });
 });
 

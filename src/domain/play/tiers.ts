@@ -1,106 +1,59 @@
-// Strength tiers of the bot, docs/BOT.md §1 and decision B1. Stockfish does
-// not accept `UCI_Elo` below about 1320: the lowest tiers use `Skill Level`.
+// Strength tiers of the bot, docs/BOT.md §1: human-like errors from ≈ 400 to
+// ≈ 2200 (decisions H1 to H3), Stockfish at full strength on Maximum.
 import type { QualityProbabilities } from "./humanMove.ts";
 
-export const BOT_TIERS = [
-  "beginner",
-  "novice",
-  "amateur",
-  "intermediate",
-  "club",
-  "advanced",
-  "expert",
-  "master",
-  "maximum",
-] as const;
-
-export type BotTier = (typeof BOT_TIERS)[number];
-
-/** Approximate Elo shown with each tier (CCRL scale, not online human Elo). */
-export const TIER_ELO: Record<BotTier, number> = {
-  beginner: 400,
-  novice: 700,
-  amateur: 1000,
-  intermediate: 1350,
-  club: 1600,
-  advanced: 1900,
-  expert: 2200,
-  master: 2500,
-  maximum: 3500,
-};
-
-export type TierOptionValue = string | number | boolean;
-
-/** Full strength: no Elo limit, highest skill level. */
-const FULL_STRENGTH = { UCI_LimitStrength: false, "Skill Level": 20 };
-
-function skillLevel(level: number): Record<string, TierOptionValue> {
-  return { UCI_LimitStrength: false, "Skill Level": level };
-}
-
-function limitedElo(elo: number): Record<string, TierOptionValue> {
-  return { ...FULL_STRENGTH, UCI_LimitStrength: true, UCI_Elo: elo };
-}
-
-/**
- * UCI options of each tier. Every tier sets both `UCI_LimitStrength` and
- * `Skill Level`: the bot engine keeps its options from one game to the next.
- */
-export const TIER_ENGINE_OPTIONS: Record<
-  BotTier,
-  Readonly<Record<string, TierOptionValue>>
-> = {
-  beginner: skillLevel(0),
-  novice: skillLevel(2),
-  amateur: skillLevel(5),
-  intermediate: limitedElo(1350),
-  club: limitedElo(1600),
-  advanced: limitedElo(1900),
-  expert: limitedElo(2200),
-  master: limitedElo(2500),
-  maximum: FULL_STRENGTH,
-};
-
-/** Search of a bot move: a fixed depth or a fixed time in milliseconds. */
-export type TierSearchLimit = { depth: number } | { movetime: number };
-
-/**
- * Search limit of each tier. The Elo-limited tiers pick their move at a
- * depth set by the Elo: more time changes nothing (decision B6).
- */
-export const TIER_SEARCH_LIMITS: Record<BotTier, TierSearchLimit> = {
-  beginner: { depth: 1 },
-  novice: { depth: 3 },
-  amateur: { movetime: 200 },
-  intermediate: { movetime: 1000 },
-  club: { movetime: 1000 },
-  advanced: { movetime: 1000 },
-  expert: { movetime: 1000 },
-  master: { movetime: 1000 },
-  maximum: { movetime: 2000 },
-};
-
-/** Bounds of the simulated thinking time of the bot (docs/BOT.md §2). */
-export const BOT_DELAY_MIN_MS = 300;
-export const BOT_DELAY_MAX_MS = 800;
-
-/**
- * Simulated thinking time drawn from `random` in [0, 1): the bot plays at
- * the end of this time or of its search, whichever comes last (B7).
- */
-export function botDelay(random: number): number {
-  return BOT_DELAY_MIN_MS + random * (BOT_DELAY_MAX_MS - BOT_DELAY_MIN_MS);
-}
-
-/** Elo of the tiers with human-like errors (decisions H2 and H3). */
+/** Elo of the tiers with human-like errors, Lichess scale (H2, H3). */
 export const HUMAN_TIER_ELOS = [
   400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200,
 ] as const;
 
 export type HumanTierElo = (typeof HUMAN_TIER_ELOS)[number];
 
-/** Options of the bot engine with human-like errors: full strength (H1). */
-export const HUMAN_TIER_ENGINE_OPTIONS = FULL_STRENGTH;
+/** Identifiers of the tiers, from the weakest to the strongest (H13). */
+export const BOT_TIERS = [
+  "elo400",
+  "elo600",
+  "elo800",
+  "elo1000",
+  "elo1200",
+  "elo1400",
+  "elo1600",
+  "elo1800",
+  "elo2000",
+  "elo2200",
+  "maximum",
+] as const;
+
+export type BotTier = (typeof BOT_TIERS)[number];
+
+export type HumanTier = Exclude<BotTier, "maximum">;
+
+/** Tier of the first visit (H6). */
+export const DEFAULT_BOT_TIER: BotTier = "elo1000";
+
+/** Whether a stored value is a tier: older identifiers are not (H6). */
+export function isBotTier(value: unknown): value is BotTier {
+  return (BOT_TIERS as readonly unknown[]).includes(value);
+}
+
+/** Approximate Elo of a tier with human-like errors. */
+export function tierElo(tier: HumanTier): HumanTierElo {
+  return Number(tier.slice("elo".length)) as HumanTierElo;
+}
+
+export type TierOptionValue = string | number | boolean;
+
+/**
+ * Options of the bot engine on every tier: full strength (H1). Set before
+ * each game, the bot engine keeping its options from one game to the next.
+ */
+export const BOT_ENGINE_OPTIONS: Readonly<Record<string, TierOptionValue>> = {
+  UCI_LimitStrength: false,
+  "Skill Level": 20,
+};
+
+/** Search of the Maximum tier (H3). */
+export const MAXIMUM_SEARCH = { movetime: 2000 } as const;
 
 /**
  * Search of the candidate moves (docs/BOT.md §1): every legal move up to
@@ -113,10 +66,19 @@ export function candidateSearch(elo: HumanTierElo): CandidateSearch {
   return elo <= 1200 ? { multiPv: "all", depth: 8 } : { multiPv: 8, depth: 12 };
 }
 
+/** Number of lines of the candidate search in a position. */
+export function candidateMultiPv(
+  search: CandidateSearch,
+  legalMoveCount: number,
+): number {
+  return search.multiPv === "all" ? legalMoveCount : search.multiPv;
+}
+
 /**
- * Probabilities of the move categories of each tier (decision H1), set by
- * scripts/calibrate-bots.ts. Starting point: the share of each category in
- * the moves of the Lichess players of the tier (docs/BOT.md §1).
+ * Probabilities of the move categories of each tier (decision H1), from the
+ * measure of scripts/calibrate-bots.ts that meets the targets (H19). Starting
+ * point of the calibration: the share of each category in the moves of the
+ * Lichess players of the tier.
  */
 export const HUMAN_TIER_PROBABILITIES: Record<
   HumanTierElo,
@@ -193,3 +155,15 @@ export const HUMAN_TIER_PROBABILITIES: Record<
     blunder: 0.025,
   },
 };
+
+/** Bounds of the simulated thinking time of the bot (docs/BOT.md §2). */
+export const BOT_DELAY_MIN_MS = 300;
+export const BOT_DELAY_MAX_MS = 800;
+
+/**
+ * Simulated thinking time drawn from `random` in [0, 1): the bot plays at
+ * the end of this time or of its search, whichever comes last (B7).
+ */
+export function botDelay(random: number): number {
+  return BOT_DELAY_MIN_MS + random * (BOT_DELAY_MAX_MS - BOT_DELAY_MIN_MS);
+}

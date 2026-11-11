@@ -25,10 +25,22 @@ import {
   type GameEnd,
 } from "../domain/play/gameEnd.ts";
 import { nextHintStep, type HintStep } from "../domain/play/hint.ts";
+import { countLegalMoves } from "../domain/classify.ts";
 import {
+  bestWinPercent,
+  candidatesFromEval,
+  pickHumanMove,
+} from "../domain/play/humanMove.ts";
+import {
+  BOT_ENGINE_OPTIONS,
   botDelay,
-  TIER_ENGINE_OPTIONS,
-  TIER_SEARCH_LIMITS,
+  candidateMultiPv,
+  candidateSearch,
+  DEFAULT_BOT_TIER,
+  HUMAN_TIER_PROBABILITIES,
+  isBotTier,
+  MAXIMUM_SEARCH,
+  tierElo,
   type BotTier,
 } from "../domain/play/tiers.ts";
 import { undoPlies } from "../domain/play/undo.ts";
@@ -68,9 +80,9 @@ export type PlayStatus =
 /** Depth of the full-strength engine: evaluation bar and hints (§3). */
 export const HINT_DEPTH = 16;
 
-/** Choices of the first visit (decision J2 and docs/UI.md §6). */
+/** Choices of the first visit (decisions J2 and H6, docs/UI.md §6). */
 export const DEFAULT_PLAY_SETUP: PlaySetup = {
-  tier: "club",
+  tier: DEFAULT_BOT_TIER,
   color: "white",
   timeControl: "none",
 };
@@ -258,6 +270,34 @@ function isCancellation(error: unknown): boolean {
     error instanceof EngineCancelledError ||
     error instanceof EngineDisposedError
   );
+}
+
+/**
+ * Move of the bot: Stockfish's best move on Maximum, otherwise a candidate
+ * drawn with the probabilities of the tier (docs/BOT.md §1).
+ */
+async function searchBotMove(
+  engine: PlayEngine,
+  fen: string,
+  tier: BotTier,
+  random: () => number,
+): Promise<string> {
+  if (tier === "maximum") {
+    return engine.bestMove(fen, { ...MAXIMUM_SEARCH, preempt: true });
+  }
+  const elo = tierElo(tier);
+  const search = candidateSearch(elo);
+  const positionEval = await engine.analyse(fen, {
+    depth: search.depth,
+    multiPv: candidateMultiPv(search, countLegalMoves(parsePosition(fen))),
+    preempt: true,
+  });
+  return pickHumanMove(
+    candidatesFromEval(positionEval),
+    HUMAN_TIER_PROBABILITIES[elo],
+    random,
+    bestWinPercent(positionEval),
+  ).uci;
 }
 
 export function createPlayStore(deps: PlayStoreDeps) {
@@ -449,31 +489,26 @@ export function createPlayStore(deps: PlayStoreDeps) {
       const started = deps.now();
       const delay = botDelay(deps.random());
       set({ botThinking: true });
-      bot
-        .bestMove(currentFen(get()), {
-          ...TIER_SEARCH_LIMITS[game.tier],
-          preempt: true,
-        })
-        .then(
-          (uci) => {
-            if (token !== botToken) {
-              return;
+      searchBotMove(bot, currentFen(get()), game.tier, deps.random).then(
+        (uci) => {
+          if (token !== botToken) {
+            return;
+          }
+          const wait = Math.max(0, delay - (deps.now() - started));
+          botTimer = setTimeout(() => {
+            botTimer = null;
+            if (token === botToken) {
+              set({ botThinking: false });
+              applyMove(uci);
             }
-            const wait = Math.max(0, delay - (deps.now() - started));
-            botTimer = setTimeout(() => {
-              botTimer = null;
-              if (token === botToken) {
-                set({ botThinking: false });
-                applyMove(uci);
-              }
-            }, wait);
-          },
-          (error: unknown) => {
-            if (token === botToken && !isCancellation(error)) {
-              abort();
-            }
-          },
-        );
+          }, wait);
+        },
+        (error: unknown) => {
+          if (token === botToken && !isCancellation(error)) {
+            abort();
+          }
+        },
+      );
     };
 
     /** Plays a move of the side to move, presses its clock, goes on. */
@@ -544,6 +579,10 @@ export function createPlayStore(deps: PlayStoreDeps) {
             deps.loadUsernames(),
           ]);
           setup = { ...DEFAULT_PLAY_SETUP, ...saved };
+          // A tier of an older version is not recognized (decision H6).
+          if (!isBotTier(setup.tier)) {
+            setup = { ...setup, tier: DEFAULT_PLAY_SETUP.tier };
+          }
           userName = userPlayerName(usernames);
         } catch {
           // The defaults are used.
@@ -592,7 +631,7 @@ export function createPlayStore(deps: PlayStoreDeps) {
           clock,
         });
         deps.playSound("gameStart");
-        bot.setOptions(TIER_ENGINE_OPTIONS[setup.tier]).catch(() => {
+        bot.setOptions(BOT_ENGINE_OPTIONS).catch(() => {
           if (token === gameToken) {
             abort();
           }
