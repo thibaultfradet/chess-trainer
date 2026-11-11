@@ -243,3 +243,8 @@ Options recommandées ou les plus simples, appliquées sans attendre : **à reli
   « Meilleur / Très bon », il joue au hasard un coup qui perd jusqu'à 2 points,
   là où un humain joue plus souvent le meilleur. Ces compteurs ne sont que des
   repères (H9).
+- **H25.** Paliers ≈ 1400 à ≈ 2200 : 40 parties prennent plus de 13 min
+  (recherche à profondeur 12). Une mesure est donc faite en **5 parts de
+  8 parties** (une partie par moteur), mêmes probabilités et autres graines ;
+  `--record` additionne les parts et retient la somme quand elle atteint
+  40 parties.
