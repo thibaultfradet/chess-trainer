@@ -8,8 +8,10 @@
 //
 // `--p` tries other probabilities (best, good, inaccuracy, mistake, blunder)
 // than those of `HUMAN_TIER_PROBABILITIES`. `--record` adds the report to
-// scripts/calibration-results.json: to `probes` always, and as the result of
-// the tier when it has 40 games or more and meets the targets. The engine is
+// `probes` in scripts/calibration-results.json, adds it up with the recorded
+// parts of the same tier and probabilities (other seeds, H25), and keeps the
+// sum as the result of the tier when it has 40 games or more and meets the
+// targets. The engine is
 // the same WASM build as the app, run by Node.
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -300,37 +302,71 @@ async function worker(): Promise<void> {
 
 await Promise.all(Array.from({ length: engineCount }, () => worker()));
 
-const target = TARGETS[elo];
-const moves = sides.reduce((sum, side) => sum + side.moves, 0);
-const per40 = (c: Classification) =>
-  (sides.reduce((sum, side) => sum + side.counts[c], 0) / moves) * 40;
-const accuracy =
-  sides.reduce((sum, side) => sum + side.accuracy, 0) / sides.length;
-const measured = {
-  accuracy: round(accuracy),
-  ...Object.fromEntries(REPORTED.map((c) => [c, round(per40(c))])),
-} as Record<"accuracy" | (typeof REPORTED)[number], number>;
-const report = {
-  tier: `elo${elo}`,
-  probabilities,
-  search,
+/** Sums of a measure: measures of the same tier and probabilities add up. */
+interface Totals {
+  games: number;
+  sides: number;
+  accuracy: number;
+  moves: number;
+  counts: Record<(typeof REPORTED)[number], number>;
+  results: Record<string, number>;
+  plies: number;
+  capped: number;
+}
+
+const totals: Totals = {
   games: gameCount,
-  depth,
-  seed,
-  measured,
-  target,
-  gap: {
-    accuracy: round(measured.accuracy - target.accuracy),
-    blunder: round(measured.blunder - target.blunder),
-  },
-  pass:
-    Math.abs(measured.accuracy - target.accuracy) <= ACCURACY_TOLERANCE &&
-    Math.abs(measured.blunder - target.blunder) <= BLUNDER_TOLERANCE,
+  sides: sides.length,
+  accuracy: sides.reduce((sum, side) => sum + side.accuracy, 0),
+  moves: sides.reduce((sum, side) => sum + side.moves, 0),
+  counts: Object.fromEntries(
+    REPORTED.map((c) => [c, sides.reduce((sum, s) => sum + s.counts[c], 0)]),
+  ) as Totals["counts"],
   results,
-  meanPlies: round(plies / gameCount),
-  cappedGames: capped,
-  seconds: Math.round((Date.now() - started) / 1000),
+  plies,
+  capped,
 };
+
+/** Report of a measure, compared to the targets of the tier. */
+function summarize(t: Totals, seeds: number[], seconds: number) {
+  const target = TARGETS[elo];
+  const measured = {
+    accuracy: round(t.accuracy / t.sides),
+    ...Object.fromEntries(
+      REPORTED.map((c) => [c, round((t.counts[c] / t.moves) * 40)]),
+    ),
+  } as Record<"accuracy" | (typeof REPORTED)[number], number>;
+  return {
+    tier: `elo${elo}`,
+    probabilities,
+    search,
+    games: t.games,
+    depth,
+    seeds,
+    measured,
+    target,
+    gap: {
+      accuracy: round(measured.accuracy - target.accuracy),
+      blunder: round(measured.blunder - target.blunder),
+    },
+    pass:
+      Math.abs(measured.accuracy - target.accuracy) <= ACCURACY_TOLERANCE &&
+      Math.abs(measured.blunder - target.blunder) <= BLUNDER_TOLERANCE,
+    results: t.results,
+    meanPlies: round(t.plies / t.games),
+    cappedGames: t.capped,
+    seconds,
+    totals: t,
+  };
+}
+
+type Report = ReturnType<typeof summarize>;
+
+const report = summarize(
+  totals,
+  [seed],
+  Math.round((Date.now() - started) / 1000),
+);
 console.log(JSON.stringify(report, null, 2));
 
 if (args.record) {
@@ -339,12 +375,47 @@ if (args.record) {
     existsSync(file)
       ? JSON.parse(readFileSync(file, "utf8"))
       : { tiers: {}, probes: [] }
-  ) as { tiers: Record<string, unknown>; probes: unknown[] };
+  ) as { tiers: Record<string, unknown>; probes: Report[] };
   saved.probes.push(report);
-  if (report.pass && gameCount >= 40) {
-    saved.tiers[report.tier] = report;
+  // Parts of one measure: same tier and probabilities, other seeds (H25).
+  const parts = saved.probes.filter(
+    (probe) =>
+      probe.tier === report.tier &&
+      probe.totals !== undefined &&
+      JSON.stringify(probe.probabilities) === JSON.stringify(probabilities),
+  );
+  const merged = summarize(
+    parts.map((part) => part.totals).reduce(addTotals),
+    parts.flatMap((part) => part.seeds),
+    parts.reduce((sum, part) => sum + part.seconds, 0),
+  );
+  if (parts.length > 1) {
+    console.log(`Merged with ${parts.length - 1} other part(s):`);
+    console.log(JSON.stringify({ ...merged, totals: undefined }, null, 2));
+  }
+  if (merged.pass && merged.games >= 40) {
+    saved.tiers[merged.tier] = merged;
   }
   writeFileSync(file, `${JSON.stringify(saved, null, 2)}\n`);
+}
+
+function addTotals(a: Totals, b: Totals): Totals {
+  const results = { ...a.results };
+  for (const [result, count] of Object.entries(b.results)) {
+    results[result] = (results[result] ?? 0) + count;
+  }
+  return {
+    games: a.games + b.games,
+    sides: a.sides + b.sides,
+    accuracy: a.accuracy + b.accuracy,
+    moves: a.moves + b.moves,
+    counts: Object.fromEntries(
+      REPORTED.map((c) => [c, a.counts[c] + b.counts[c]]),
+    ) as Totals["counts"],
+    results,
+    plies: a.plies + b.plies,
+    capped: a.capped + b.capped,
+  };
 }
 
 function round(value: number): number {
