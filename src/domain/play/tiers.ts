@@ -123,11 +123,11 @@ export const HUMAN_TIER_PROBABILITIES: Record<
   QualityProbabilities
 > = {
   400: {
-    best: 0.56,
-    good: 0.16,
-    inaccuracy: 0.1,
-    mistake: 0.07,
-    blunder: 0.11,
+    best: 0.67,
+    good: 0.03,
+    inaccuracy: 0.035,
+    mistake: 0.035,
+    blunder: 0.23,
   },
   600: {
     best: 0.63,
