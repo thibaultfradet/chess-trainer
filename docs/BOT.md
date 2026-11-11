@@ -215,3 +215,31 @@ que l'ancien bridage et n'a plus d'objet.
   décidée, presque tous les coups perdent ≤ 2 points et le tirage uniforme
   faisait tourner le bot en rond (parties de 124 à 146 demi-coups, un tiers de
   nulles au palier ≈ 1000). Le mat le plus court (H12) reste prioritaire.
+
+## Décisions (2026-10-25) : calibration du bot, prises en cours de ticket
+
+Options recommandées ou les plus simples, appliquées sans attendre : **à relire**.
+
+- **H17.** `tsx` installe esbuild : son script d'installation n'est pas autorisé
+  (`esbuild: false` dans `pnpm-workspace.yaml`) ; tsx fonctionne sans lui.
+- **H18.** Les scripts TypeScript de `scripts/` sont vérifiés par `pnpm typecheck`
+  (`tsconfig.scripts.json`, mêmes règles strictes que l'application).
+- **H19.** `scripts/calibration-results.json` garde toutes les mesures
+  (`probes`) et, par palier, la mesure de 40 parties qui atteint les cibles
+  (`tiers`) ; les probabilités retenues sont celles de cette mesure.
+- **H20.** Une partie de calibration s'arrête à 400 demi-coups et est analysée
+  telle quelle (garde-fou ; aucune ne l'atteint depuis H16).
+- **H21.** Avant H15, des sondes de 4 à 16 parties ont servi à explorer ; elles
+  ne comptent pas comme calibration.
+- **H22.** Le bruit de mesure est grand : entre deux séries de 40 parties, la
+  précision varie de 4 à 6 points pour des probabilités voisines. Un palier est
+  calibré dès qu'une mesure de 40 parties est dans la tolérance (définition du
+  ticket), sans exiger une 2ᵉ mesure.
+- **H23.** Chez le bot, le taux de gaffes fixe presque seul la précision : 3,3
+  gaffes pour 40 coups donnent environ 56 %. Au palier ≈ 400, la calibration vise
+  donc le bas de la tolérance des gaffes pour tenir celle de la précision.
+- **H24.** Pour tenir la précision visée, le bot fait moins d'imprécisions et
+  d'erreurs que les humains (environ deux fois moins) : quand il tire
+  « Meilleur / Très bon », il joue au hasard un coup qui perd jusqu'à 2 points,
+  là où un humain joue plus souvent le meilleur. Ces compteurs ne sont que des
+  repères (H9).
