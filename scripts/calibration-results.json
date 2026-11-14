@@ -3039,6 +3039,69 @@
         "plies": 722,
         "capped": 0
       }
+    },
+    {
+      "tier": "elo2000",
+      "probabilities": {
+        "best": 0.72,
+        "good": 0.01,
+        "inaccuracy": 0.04,
+        "mistake": 0.04,
+        "blunder": 0.19
+      },
+      "search": {
+        "multiPv": 8,
+        "depth": 12
+      },
+      "games": 20,
+      "depth": 14,
+      "seeds": [
+        2101
+      ],
+      "measured": {
+        "accuracy": 82.34,
+        "inaccuracy": 2.27,
+        "mistake": 1.11,
+        "blunder": 1.21,
+        "miss": 0.11
+      },
+      "target": {
+        "accuracy": 81.7,
+        "inaccuracy": 3.3,
+        "mistake": 1.7,
+        "blunder": 1.2,
+        "miss": 0.4
+      },
+      "gap": {
+        "accuracy": 0.64,
+        "blunder": 0.01
+      },
+      "pass": true,
+      "results": {
+        "0-1": 9,
+        "1-0": 11
+      },
+      "meanPlies": 76.65,
+      "cappedGames": 0,
+      "seconds": 205,
+      "totals": {
+        "games": 20,
+        "sides": 40,
+        "accuracy": 3293.757559093473,
+        "moves": 1517,
+        "counts": {
+          "inaccuracy": 86,
+          "mistake": 42,
+          "blunder": 46,
+          "miss": 4
+        },
+        "results": {
+          "0-1": 9,
+          "1-0": 11
+        },
+        "plies": 1533,
+        "capped": 0
+      }
     }
   ]
 }
