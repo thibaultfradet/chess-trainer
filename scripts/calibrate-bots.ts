@@ -11,8 +11,9 @@
 // `probes` in scripts/calibration-results.json, adds it up with the recorded
 // parts of the same tier and probabilities (other seeds, H25), and keeps the
 // sum as the result of the tier when it has 40 games or more and meets the
-// targets. The engine is
-// the same WASM build as the app, run by Node.
+// targets (tolerances of H26); it then prints the checks of all the tiers
+// (tolerance and order). The engine is the same WASM build as the app, run by
+// Node.
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -132,8 +133,10 @@ export const TARGETS: Record<
   },
 };
 
-/** Blocking tolerances (decision H9). */
-export const ACCURACY_TOLERANCE = 3;
+/** Blocking tolerances (decisions H9 and H26). */
+export function accuracyTolerance(elo: HumanTierElo): number {
+  return elo >= 1400 ? 1.5 : 3;
+}
 export const BLUNDER_TOLERANCE = 0.5;
 
 /** Safety cap: a longer game stops there and is analysed as it stands. */
@@ -350,7 +353,7 @@ function summarize(t: Totals, seeds: number[], seconds: number) {
       blunder: round(measured.blunder - target.blunder),
     },
     pass:
-      Math.abs(measured.accuracy - target.accuracy) <= ACCURACY_TOLERANCE &&
+      Math.abs(measured.accuracy - target.accuracy) <= accuracyTolerance(elo) &&
       Math.abs(measured.blunder - target.blunder) <= BLUNDER_TOLERANCE,
     results: t.results,
     meanPlies: round(t.plies / t.games),
@@ -397,6 +400,36 @@ if (args.record) {
     saved.tiers[merged.tier] = merged;
   }
   writeFileSync(file, `${JSON.stringify(saved, null, 2)}\n`);
+  printOrder(saved.tiers as Record<string, Report>);
+}
+
+/**
+ * Checks of the recorded tiers (H26): each one within its tolerance, accuracy
+ * strictly increasing and blunders decreasing or equal from tier to tier.
+ */
+function printOrder(tiers: Record<string, Report>): void {
+  let previous: Report | undefined;
+  for (const tierElo of HUMAN_TIER_ELOS) {
+    const tier = tiers[`elo${tierElo}`];
+    if (!tier) {
+      console.log(`elo${tierElo}: not calibrated`);
+      continue;
+    }
+    const { accuracy, blunder } = tier.measured;
+    const target = TARGETS[tierElo];
+    const within =
+      Math.abs(accuracy - target.accuracy) <= accuracyTolerance(tierElo) &&
+      Math.abs(blunder - target.blunder) <= BLUNDER_TOLERANCE;
+    const ordered =
+      !previous ||
+      (accuracy > previous.measured.accuracy &&
+        blunder <= previous.measured.blunder);
+    console.log(
+      `elo${tierElo}: ${accuracy} %, ${blunder} blunders, ${tier.games} games` +
+        `${within ? "" : ", OUT OF TOLERANCE"}${ordered ? "" : ", OUT OF ORDER"}`,
+    );
+    previous = tier;
+  }
 }
 
 function addTotals(a: Totals, b: Totals): Totals {
