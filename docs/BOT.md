@@ -248,3 +248,32 @@ Options recommandées ou les plus simples, appliquées sans attendre : **à reli
   8 parties** (une partie par moteur), mêmes probabilités et autres graines ;
   `--record` additionne les parts et retient la somme quand elle atteint
   40 parties.
+
+## Décisions (validées le 2026-10-25) : paliers strictement ordonnés
+
+- **H26.** Les paliers sont **strictement ordonnés** : de ≈ 400 à ≈ 2200, la
+  précision mesurée croît strictement d'un palier au suivant, et les gaffes pour
+  40 coups décroissent ou restent égales. Aux paliers ≈ 1400 à ≈ 2200, la
+  tolérance est resserrée à **± 1,5 point de précision** (± 0,5 gaffe inchangé) ;
+  les paliers ≈ 400 à ≈ 1200 gardent ± 3 points. Toujours N = 40 parties sur
+  8 moteurs × 1 thread ; aucune part n'est écartée, seule la somme compte. Si un
+  palier n'atteint pas ± 1,5 à cause du bruit, N passe à 80 plutôt que d'élargir
+  la tolérance.
+
+## Décisions (2026-10-25) : ordre des paliers, prises en cours de ticket
+
+Options recommandées ou les plus simples, appliquées sans attendre : **à relire**.
+
+- **H27.** ≈ 800 faisait 2,80 gaffes pour 40 coups contre 2,75 à ≈ 600 : la règle
+  H26 n'était pas respectée (de 0,05). ≈ 800 est recalibré, plutôt que ≈ 600, car
+  sa fenêtre est plus large (gaffes de 2,26 à 2,75, précision de 63,9 à 68,09).
+- **H28.** N = 80 : la mesure de 40 parties est prolongée de 40 parties avec les
+  mêmes probabilités (autres graines), et `--record` additionne les parts. Une
+  part compte désormais 20 parties au lieu de 8 (H25) : les moteurs attendent
+  moins la partie la plus longue de chaque part.
+- **H29.** Aux paliers ≈ 1400 à ≈ 2200 (même recherche), l'écart entre deux
+  paliers (environ 2 points) est inférieur au bruit d'une mesure de 40 parties.
+  Les probabilités sont donc choisies avec une régression linéaire sur toutes les
+  mesures en MultiPV 8 : précision ≈ 88,2 − 29,1 × p(Gaffe) − 11,3 × p(Bon +
+  Imprécision + Erreur), puis vérifiées par une mesure. ≈ 1800 (79,35 %,
+  1,32 gaffe) respecte déjà H26 et est gardé.
