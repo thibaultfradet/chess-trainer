@@ -76,9 +76,7 @@ export function candidateMultiPv(
 
 /**
  * Probabilities of the move categories of each tier (decision H1), from the
- * measure of scripts/calibrate-bots.ts that meets the targets (H19). Starting
- * point of the calibration: the share of each category in the moves of the
- * Lichess players of the tier.
+ * measure of scripts/calibrate-bots.ts that meets the targets (H19, H26).
  */
 export const HUMAN_TIER_PROBABILITIES: Record<
   HumanTierElo,
