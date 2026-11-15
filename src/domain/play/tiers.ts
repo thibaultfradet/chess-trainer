@@ -120,11 +120,11 @@ export const HUMAN_TIER_PROBABILITIES: Record<
     blunder: 0.13,
   },
   1400: {
-    best: 0.4,
-    good: 0.05,
-    inaccuracy: 0.1,
-    mistake: 0.1,
-    blunder: 0.35,
+    best: 0.45,
+    good: 0.04,
+    inaccuracy: 0.07,
+    mistake: 0.07,
+    blunder: 0.37,
   },
   1600: {
     best: 0.535,
