@@ -84,8 +84,40 @@ demandent) ; Lichess analyse plus profondément que la calibration (profondeur 1
 
 `scripts/calibrate-bots.ts` (lancé avec `tsx`) fait jouer le bot contre lui-même,
 puis analyse les parties avec `classifyGame` en profondeur 14. Critères bloquants :
-**± 3 points de précision** et **± 0,5 gaffe pour 40 coups** de la cible ; les
-imprécisions et erreurs sont de simples repères (H9).
+**± 0,5 gaffe pour 40 coups** de la cible, et **± 3 points de précision** aux
+paliers ≈ 400 à ≈ 1200, **± 1,5 point** aux paliers ≈ 1400 à ≈ 2200 ; les
+imprécisions et erreurs sont de simples repères (H9, H26). Les paliers sont
+**strictement ordonnés** : la précision croît strictement d'un palier au suivant,
+les gaffes décroissent ou restent égales (H26).
+
+Paramètres retenus (`HUMAN_TIER_PROBABILITIES` de `tiers.ts`) et mesures, sur
+40 parties du bot contre lui-même par palier, 8 moteurs × 1 thread
+(`scripts/calibration-results.json`, `tiers`) :
+
+| Palier | Probabilités Meilleur / Bon / Imprécision / Erreur / Gaffe | Parties | Précision (écart à la cible, tolérance) | Gaffes / 40 coups (écart) | Imprécisions / 40 coups | Erreurs / 40 coups | Demi-coups par partie | Ordre respecté |
+|---|---|---|---|---|---|---|---|---|
+| ≈ 400 | 0,67 / 0,03 / 0,035 / 0,035 / 0,23 | 40 | 59,28 (−2,62, ± 3) | 3,08 (−0,22) | 2,04 | 1,02 | 98,9 | — |
+| ≈ 600 | 0,63 / 0,04 / 0,08 / 0,07 / 0,18 | 40 | 62,81 (−1,99, ± 3) | 2,75 (−0,25) | 2,52 | 1,48 | 120,2 | oui |
+| ≈ 800 | 0,78 / 0,02 / 0,025 / 0,025 / 0,15 | 40 | 66,65 (−0,25, ± 3) | 2,47 (−0,33) | 1,71 | 0,91 | 64,6 | oui |
+| ≈ 1000 | 0,68 / 0,05 / 0,08 / 0,07 / 0,12 | 40 | 68,09 (−2,51, ± 3) | 2,26 (−0,04) | 2,38 | 1,38 | 104,4 | oui |
+| ≈ 1200 | 0,81 / 0,01 / 0,025 / 0,025 / 0,13 | 40 | 71,42 (−1,78, ± 3) | 2,07 (−0,03) | 1,6 | 0,92 | 70,9 | oui |
+| ≈ 1400 | 0,45 / 0,04 / 0,07 / 0,07 / 0,37 | 40 | 75,79 (+0,29, ± 1,5) | 1,7 (−0,1) | 3,87 | 1,86 | 100 | oui |
+| ≈ 1600 | 0,535 / 0,035 / 0,06 / 0,06 / 0,31 | 40 | 78,48 (+0,98, ± 1,5) | 1,52 (−0,08) | 3,74 | 2,01 | 87,3 | oui |
+| ≈ 1800 | 0,59 / 0,03 / 0,055 / 0,055 / 0,27 | 40 | 79,35 (−0,35, ± 1,5) | 1,32 (−0,08) | 2,97 | 1,6 | 89 | oui |
+| ≈ 2000 | 0,72 / 0,01 / 0,04 / 0,04 / 0,19 | 40 | 83 (+1,3, ± 1,5) | 1,18 (−0,02) | 2,53 | 1,17 | 87,8 | oui |
+| ≈ 2200 | 0,82 / 0,01 / 0,025 / 0,025 / 0,12 | 40 | 84,62 (+0,52, ± 1,5) | 0,85 (−0,15) | 1,63 | 0,84 | 94 | oui |
+
+Lecture :
+- tous les paliers sont dans leur tolérance, et l'ordre est respecté de ≈ 400 à
+  ≈ 2200 : précision 59,28 → 84,62 %, gaffes 3,08 → 0,85 pour 40 coups ;
+- le bot fait moins d'imprécisions et d'erreurs que les humains (H24), sauf à
+  ≈ 1400 et ≈ 1600, où il en fait autant ;
+- aux paliers ≈ 1400 à ≈ 2200 (8 candidats), la probabilité de Gaffe est haute
+  car une gaffe tirée retombe souvent, faute de candidat dans la bande, sur le
+  pire des 8 coups, qui perd moins de 20 points (H11) ;
+- le bruit est grand : d'une série de 40 parties à l'autre, la précision varie de
+  plusieurs points pour les mêmes probabilités (H22, H29). Les mesures non
+  retenues restent dans `probes`.
 
 ## 2. Déroulement
 
