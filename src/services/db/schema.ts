@@ -3,6 +3,10 @@ import Dexie, { type EntityTable, type Table } from "dexie";
 import type { GameClassification } from "../../domain/classify.ts";
 import type { TimeControlId } from "../../domain/play/clock.ts";
 import type { BotTier } from "../../domain/play/tiers.ts";
+import type { Puzzle } from "../../domain/puzzles/dataset.ts";
+import type { Glicko2Rating } from "../../domain/puzzles/rating.ts";
+import type { PuzzleDifficulty } from "../../domain/puzzles/selection.ts";
+import type { PuzzleTheme } from "../../domain/puzzles/themes.ts";
 import type { PositionEval } from "../../domain/types.ts";
 
 export const DB_NAME = "chess-trainer";
@@ -69,6 +73,33 @@ export interface CoachTextRecord {
   text: string;
 }
 
+/** A lichess puzzle of public/puzzles/ (docs/PUZZLES.md §3). */
+export type PuzzleRecord = Puzzle;
+
+/** Why a puzzle counts as failed (decision PB3). */
+export type PuzzleFailure = "mistake" | "hint" | "solution";
+
+/**
+ * One rated attempt at a puzzle (docs/PUZZLES.md §3), written once its
+ * outcome is known: at the first mistake, hint or « Voir la solution », or
+ * when the puzzle is solved. Replays are not recorded (decision PB5).
+ */
+export interface PuzzleAttemptRecord {
+  /** Auto-incremented. */
+  id?: number;
+  puzzleId: string;
+  /** Ms since epoch. */
+  playedAt: number;
+  success: boolean;
+  /** Null for a success. */
+  failure: PuzzleFailure | null;
+  /** Rating of the puzzle, and its themes, for the history. */
+  puzzleRating: number;
+  themes: PuzzleTheme[];
+  ratingBefore: Glicko2Rating;
+  ratingAfter: Glicko2Rating;
+}
+
 /** Typed user settings, one entry per key. */
 export interface SettingsMap {
   usernames: Usernames;
@@ -87,6 +118,14 @@ export interface SettingsMap {
   coachModel: string;
   /** Move sounds on or off (docs/UI.md decision F2). */
   soundEnabled: boolean;
+  /** Puzzle rating of the user (docs/PUZZLES.md §2). */
+  puzzleRating: Glicko2Rating;
+  /** Difficulty of the puzzles (decision PB1). */
+  puzzleDifficulty: PuzzleDifficulty;
+  /** Theme trained, null for a mix of every theme. */
+  puzzleTheme: PuzzleTheme | null;
+  /** `version` of public/puzzles/index.json once fully imported. */
+  puzzleDataset: string;
 }
 
 /** Color chosen before a game against the bot. */
@@ -116,6 +155,8 @@ export class ChessTrainerDb extends Dexie {
   declare analyses: Table<AnalysisRecord, [string, number, number]>;
   declare coachTexts: Table<CoachTextRecord, [string, number, string]>;
   declare settings: EntityTable<SettingRecord, "key">;
+  declare puzzles: EntityTable<PuzzleRecord, "id">;
+  declare puzzleAttempts: EntityTable<PuzzleAttemptRecord, "id">;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -125,6 +166,11 @@ export class ChessTrainerDb extends Dexie {
       analyses: "[gameId+depth+algoVersion], gameId",
       coachTexts: "[gameId+ply+model]",
       settings: "key",
+    });
+    // Puzzles page (docs/PUZZLES.md §3).
+    this.version(2).stores({
+      puzzles: "id, rating, *themes",
+      puzzleAttempts: "++id, puzzleId, playedAt",
     });
   }
 }
