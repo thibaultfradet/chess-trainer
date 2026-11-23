@@ -555,7 +555,8 @@ gestes sont repris, aucun code ni élément graphique.
 - **E5.** Les dessins appartiennent à la position : ils disparaissent quand on
   change de position et reviennent quand on y retourne. Ils restent en mémoire
   tant que la page est ouverte (rien en base) et repartent de zéro avec une autre
-  partie (page Analyse) ou une nouvelle partie (page Jouer).
+  partie (page Analyse), une nouvelle partie (page Jouer) ou un autre puzzle
+  (page Problèmes).
 - **E6.** Cases colorées sous les pièces, par-dessus le dernier coup, l'indice et
   l'échec. Flèches au-dessus des pièces, sous la pièce qu'on fait glisser et sous
   les badges de classification. Les flèches de l'application (meilleur coup,

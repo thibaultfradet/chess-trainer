@@ -37,6 +37,8 @@ export function PuzzlesPage() {
   const expected = usePuzzleStore(expectedMove);
   const hintStep = usePuzzleStore((state) => state.hintStep);
   const analysis = usePuzzleStore((state) => state.analysis);
+  // Each puzzle starts without the drawings of the previous one.
+  const puzzleId = usePuzzleStore((state) => state.puzzle?.id);
   const { move } = puzzleStore.getState();
 
   useEffect(() => {
@@ -89,6 +91,7 @@ export function PuzzlesPage() {
               check={position.isCheck()}
               movable={movable}
               shapes={shapes}
+              drawingScope={puzzleId}
               onMove={move}
             />
           </BoardArea>
