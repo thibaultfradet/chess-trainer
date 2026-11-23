@@ -51,9 +51,25 @@ cg-board square.check {
   );
 }
 
-/* Brush opacities come from the tokens only. */
-.cg-wrap .cg-shapes {
-  opacity: 1;
+/*
+ * Squares colored with the right button (annotations.ts): an inset shadow
+ * paints over the background of the square (last move, hint, check) and
+ * under the pieces.
+ */
+cg-board square.drawn-red {
+  box-shadow: inset 0 0 0 100vmax var(--draw-square-red);
+}
+
+cg-board square.drawn-green {
+  box-shadow: inset 0 0 0 100vmax var(--draw-square-green);
+}
+
+cg-board square.drawn-orange {
+  box-shadow: inset 0 0 0 100vmax var(--draw-square-orange);
+}
+
+cg-board square.drawn-blue {
+  box-shadow: inset 0 0 0 100vmax var(--draw-square-blue);
 }
 
 /*

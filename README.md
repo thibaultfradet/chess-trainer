@@ -167,6 +167,14 @@ Un hook pre-commit (lefthook) lance `lint`, `typecheck` et `test` à chaque comm
 
 Détails dans [`docs/PUZZLES.md`](docs/PUZZLES.md).
 
+### Échiquier (toutes les pages)
+
+- **Clic droit** comme sur chess.com : glisser pour dessiner une flèche (coudée
+  pour un saut de cavalier), cliquer pour colorer une case. Maj, Ctrl ou Alt
+  changent la couleur ; refaire le même dessin l'efface, un clic gauche efface
+  ceux de la position.
+- Les dessins restent attachés à leur position : en y revenant, on les retrouve.
+
 ### Réglages
 
 Pseudos Chess.com et Lichess, profondeur d'analyse, modèle Ollama (avec l'état de la

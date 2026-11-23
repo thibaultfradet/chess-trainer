@@ -23,6 +23,9 @@ Cible : écran de bureau, largeur minimale **1024 px** (pas de version mobile).
 | `--arrow-best` | `#81b64c` (opacité 0.8) | flèche du meilleur coup |
 | `--arrow-hint` | `#ffaa00` (opacité 0.8) | flèche d'indice |
 | `--arrow-opacity` | `0.8` | opacité des flèches |
+| `--draw-arrow-orange` / `-green` / `-red` / `-blue` | `rgba(255, 170, 0, 0.8)` / `rgba(159, 207, 63, 0.8)` / `rgba(248, 85, 63, 0.8)` / `rgba(72, 193, 249, 0.8)` | flèches au clic droit : sans touche / Maj / Ctrl / Alt (E2) |
+| `--draw-opacity` | `0.8` | opacité des flèches au clic droit, en plus de celle de leur couleur |
+| `--draw-square-red` / `-green` / `-orange` / `-blue` | `rgba(235, 97, 80, 0.8)` / `rgba(172, 206, 89, 0.8)` / `rgba(255, 170, 0, 0.8)` / `rgba(82, 176, 220, 0.8)` | cases au clic droit : sans touche / Maj / Ctrl / Alt (E2) |
 | `--eval-white` | `#ffffff` / `--eval-black` `#403d39` | barre d'évaluation |
 | `--result-loss` | `#fa412d` | pastille de défaite (victoire : `--accent`, nulle : `--text-muted`) |
 | `--radius` | `6px` | arrondis |
@@ -77,7 +80,9 @@ la taille de l'échiquier : 40 % de la case, au lieu de 18 px.
   ligne ».
 - **Échiquier** : pièces **cburnett** (assets fournis par chessground), coordonnées
   à l'intérieur des cases, animations chessground de 200 ms. Bouton « Retourner
-  l'échiquier » (icône ⟲) dans le panneau droit.
+  l'échiquier » (icône ⟲) dans le panneau droit. Clic droit comme sur chess.com :
+  flèches (coudées pour un saut de cavalier) et cases colorées, sur toutes les
+  pages (décisions E1 à E7).
 - **Barre d'évaluation** à gauche de l'échiquier, de même hauteur. Le côté du joueur
   du bas est en bas. Valeur affichée en petit à l'extrémité du camp avantagé
   (`+1.3`, `M4`). Transition de hauteur de 300 ms.
@@ -523,3 +528,39 @@ Options recommandées, appliquées en l'absence de l'utilisateur, à relire.
   des parties (dont il donne la couleur). Pseudo introuvable, erreur (réseau,
   limite de requêtes…) ou annulation avant cette réponse : il n'est pas
   enregistré.
+
+## Décisions (validées le 2026-11-23) : flèches et cases au clic droit
+
+Reprise du comportement de chess.com, mesuré sur son échiquier d'analyse
+(`src/components/board/annotations.ts`). Seuls la forme, les couleurs et les
+gestes sont repris, aucun code ni élément graphique.
+
+- **E1.** Forme des flèches, en fraction de case : départ à 0,36 du centre de la
+  case de départ, pointe au centre de la case d'arrivée, corps de 0,22 de large,
+  tête de 0,52 de large sur 0,36 de long. Tous les angles sont possibles. Un saut
+  de cavalier donne une flèche coudée : d'abord les deux cases, puis la dernière,
+  le coude au centre de la case intermédiaire.
+- **E2.** Couleurs selon la touche tenue au relâchement (Alt l'emporte sur Ctrl,
+  Ctrl sur Maj ; Cmd ne change rien) : flèches orange sans touche, vertes avec
+  Maj, rouges avec Ctrl, bleues avec Alt ; cases rouges sans touche, vertes avec
+  Maj, orange avec Ctrl, bleues avec Alt. Opacité 0,8 (et 0,8 en plus pour les
+  flèches).
+- **E3.** Gestes : glisser au clic droit dessine une flèche, cliquer (ou revenir
+  sur la case de départ) colore la case. Rien ne s'affiche pendant le glisser ;
+  relâché hors de l'échiquier, rien n'est dessiné. Le même dessin dans la même
+  couleur l'efface ; dans une autre couleur, il le remplace et passe au-dessus.
+- **E4.** Un clic gauche sur l'échiquier (case vide, pièce, coup joué) efface les
+  dessins de la position affichée, et d'elle seule. Un clic gauche ou un
+  changement de position pendant le glisser l'annule.
+- **E5.** Les dessins appartiennent à la position : ils disparaissent quand on
+  change de position et reviennent quand on y retourne. Ils restent en mémoire
+  tant que la page est ouverte (rien en base) et repartent de zéro avec une autre
+  partie (page Analyse) ou une nouvelle partie (page Jouer).
+- **E6.** Cases colorées sous les pièces, par-dessus le dernier coup, l'indice et
+  l'échec. Flèches au-dessus des pièces, sous la pièce qu'on fait glisser et sous
+  les badges de classification. Les flèches de l'application (meilleur coup,
+  indice) ont la même forme, avec leurs couleurs (§1), sous les flèches dessinées
+  à la main.
+- **E7.** Différences qui restent : Maj + clic gauche ne déplace pas de pièce
+  (geste réservé par chessground), et rien ne se dessine au doigt (l'application
+  vise l'ordinateur).

@@ -79,6 +79,8 @@ export function PlayPage() {
     [hintStep, bestMove, fen],
   );
   const check = useMemo(() => parsePosition(fen).isCheck(), [fen]);
+  // A new game starts without the drawings of the previous one.
+  const drawingScope = game ? `game-${game.startedAt}` : "setup";
   const outcome = status === "over" ? positionOutcome(fen) : null;
   const score = evaluation?.score;
 
@@ -131,6 +133,7 @@ export function PlayPage() {
                   : null
               }
               shapes={shapes}
+              drawingScope={drawingScope}
               onMove={move}
             />
           </BoardArea>

@@ -171,6 +171,7 @@ export function AnalysisPage() {
               movable={view.movable}
               shapes={shapes}
               badges={badges}
+              drawingScope={gameId}
               onMove={(uci) => void playRetry(uci)}
             />
           </BoardArea>
