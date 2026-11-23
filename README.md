@@ -151,6 +151,14 @@ Un hook pre-commit (lefthook) lance `lint`, `typecheck` et `test` à chaque comm
 - En fin de partie, la partie est enregistrée et « Voir le rapport d'analyse » lance
   son analyse. Le rapport indique le nombre d'indices et d'annulations.
 
+### Échiquier (toutes les pages)
+
+- **Clic droit** comme sur chess.com : glisser pour dessiner une flèche (coudée
+  pour un saut de cavalier), cliquer pour colorer une case. Maj, Ctrl ou Alt
+  changent la couleur ; refaire le même dessin l'efface, un clic gauche efface
+  ceux de la position.
+- Les dessins restent attachés à leur position : en y revenant, on les retrouve.
+
 ### Réglages
 
 Pseudos Chess.com et Lichess, profondeur d'analyse, modèle Ollama (avec l'état de la

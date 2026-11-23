@@ -28,7 +28,8 @@ src/
   pages/          AnalysisPage, GamesPage, PlayPage, SettingsPage, EngineDebugPage
   i18n/           fr.ts (textes de l'interface), notation.ts (notation française)
   components/
-    board/        Board (wrapper chessground), BoardArea, EvalBar, PlayerStrip
+    board/        Board (wrapper chessground), BoardArea, EvalBar, PlayerStrip,
+                  annotations (flèches et cases au clic droit)
     analysis/     AnalysisPanel, ReviewPanel, ReportSummary, MoveList, EvalGraph,
                   MoveCard, RetryPanel, NavigationBar, CoachText, CoachSummary
     games/        ImportModal, ApiImportForm, ImportSummaryView, GamesFilterBar,
