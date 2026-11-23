@@ -4,6 +4,7 @@ import { AnalysisPage } from "../pages/AnalysisPage.tsx";
 import { EngineDebugPage } from "../pages/EngineDebugPage.tsx";
 import { GamesPage } from "../pages/GamesPage.tsx";
 import { PlayPage } from "../pages/PlayPage.tsx";
+import { PuzzlesPage } from "../pages/PuzzlesPage.tsx";
 import { SettingsPage } from "../pages/SettingsPage.tsx";
 import { AppLayout } from "./AppLayout.tsx";
 
@@ -15,6 +16,7 @@ const router = createBrowserRouter([
       { path: "parties", element: <GamesPage /> },
       { path: "analyse/:gameId", element: <AnalysisPage /> },
       { path: "jouer", element: <PlayPage /> },
+      { path: "problemes", element: <PuzzlesPage /> },
       { path: "reglages", element: <SettingsPage /> },
       // Debug page, not linked in the navigation.
       { path: "debug/moteur", element: <EngineDebugPage /> },

@@ -1,0 +1,71 @@
+{
+  "version": "dbaeab64edde2691",
+  "count": 300000,
+  "files": [
+    {
+      "name": "puzzles-0400.json",
+      "band": 400,
+      "count": 14942
+    },
+    {
+      "name": "puzzles-0600.json",
+      "band": 600,
+      "count": 26796
+    },
+    {
+      "name": "puzzles-0800.json",
+      "band": 800,
+      "count": 26796
+    },
+    {
+      "name": "puzzles-1000.json",
+      "band": 1000,
+      "count": 26796
+    },
+    {
+      "name": "puzzles-1200.json",
+      "band": 1200,
+      "count": 26796
+    },
+    {
+      "name": "puzzles-1400.json",
+      "band": 1400,
+      "count": 26796
+    },
+    {
+      "name": "puzzles-1600.json",
+      "band": 1600,
+      "count": 26795
+    },
+    {
+      "name": "puzzles-1800.json",
+      "band": 1800,
+      "count": 26795
+    },
+    {
+      "name": "puzzles-2000.json",
+      "band": 2000,
+      "count": 26795
+    },
+    {
+      "name": "puzzles-2200.json",
+      "band": 2200,
+      "count": 26795
+    },
+    {
+      "name": "puzzles-2400.json",
+      "band": 2400,
+      "count": 26795
+    },
+    {
+      "name": "puzzles-2600.json",
+      "band": 2600,
+      "count": 16442
+    },
+    {
+      "name": "puzzles-2800.json",
+      "band": 2800,
+      "count": 661
+    }
+  ]
+}

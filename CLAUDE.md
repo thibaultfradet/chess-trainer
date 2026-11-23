@@ -31,6 +31,7 @@ tranche jamais seul, même pour un détail.
 - `docs/COACH.md` : faits, motifs tactiques, prompt, modèles Ollama, repli
 - `docs/BOT.md` : niveaux du bot, indices, pendule
 - `docs/UI.md` : disposition, thème, textes et identité visuelle
+- `docs/PUZZLES.md` : puzzles Lichess, classement, page Problèmes
 
 Un document marqué « PROPOSITION » n'est pas encore validé : ne rien coder qui en
 dépende.

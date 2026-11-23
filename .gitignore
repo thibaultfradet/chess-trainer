@@ -5,3 +5,6 @@ coverage/
 *.local
 .DS_Store
 public/stockfish/
+
+# Lichess puzzle export, input of scripts/build-puzzles.ts (310 MB).
+data/puzzles/*.zst

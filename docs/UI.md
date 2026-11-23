@@ -63,6 +63,7 @@ la taille de l'échiquier : 40 % de la case, au lieu de 18 px.
 │ Parties│ │  ││   taille = min(hauteur dispo,        │  │                      │
 │ Analyse│ │24││        largeur dispo)                │  │                      │
 │ Jouer  │ │px││                                      │  │                      │
+│ Problèm│ │  ││                                      │  │                      │
 │ Réglag.│ └──┘└──────────────────────────────────────┘  │                      │
 │        │  Bandeau joueur du bas                        │                      │
 │ ●Ollama│                                               │                      │
@@ -70,7 +71,8 @@ la taille de l'échiquier : 40 % de la case, au lieu de 18 px.
 ```
 
 - **Barre latérale** : nom de l'app « Chess Trainer » en texte simple (pas de logo),
-  puis les liens Parties / Analyse / Jouer / Réglages avec icône et libellé. En bas,
+  puis les liens Parties / Analyse / Jouer / Problèmes / Réglages avec icône et
+  libellé. En bas,
   l'état d'Ollama : point vert « Coach disponible » ou point gris « Coach hors
   ligne ».
 - **Échiquier** : pièces **cburnett** (assets fournis par chessground), coordonnées
@@ -136,6 +138,11 @@ Panneau droit, deux onglets : **Rapport** et **Coups**.
   en surbrillance, et elle passe au rouge sous 10 s.
 - **Fin de partie** : modale avec le résultat et sa cause, et les boutons « Voir le
   rapport d'analyse » (principal) et « Nouvelle partie ».
+
+## 6 bis. Page Problèmes (`/problemes`)
+
+Spécifiée dans `docs/PUZZLES.md` §4 : plateau sans bandeaux joueurs, panneau à deux
+onglets (Problème, Historique).
 
 ## 7. Page Réglages (`/reglages`)
 
