@@ -1,0 +1,195 @@
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rating {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.ratingLabel,
+.label {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.ratingValue {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Five levels on one line, as wide as the panel: each option takes the
+   width of its label, then shares the rest. */
+.field [role="radiogroup"] {
+  display: flex;
+}
+
+.field [role="radio"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.select {
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  color: var(--text);
+  color-scheme: dark;
+}
+
+.body {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.text,
+.status,
+.muted,
+.heading {
+  margin: 0;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.heading {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.status {
+  font-weight: 600;
+}
+
+.wrong {
+  color: var(--result-loss);
+}
+
+.result {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.solved,
+.failed {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.solved {
+  color: var(--accent);
+}
+
+.failed {
+  color: var(--result-loss);
+}
+
+.gain,
+.loss {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gain {
+  color: var(--accent);
+}
+
+.loss {
+  color: var(--result-loss);
+}
+
+.themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  padding: 3px 8px;
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  font-size: 12px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.grow {
+  flex: 1;
+}
+
+.link {
+  align-self: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.link:hover {
+  color: var(--text);
+}
+
+.track {
+  overflow: hidden;
+  height: 6px;
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+}
+
+.fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 200ms ease;
+}
+
+/* Same look as the icon buttons of the play page. */
+.iconButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.iconButton:hover {
+  background: var(--border);
+}

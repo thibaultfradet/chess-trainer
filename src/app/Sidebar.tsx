@@ -37,6 +37,12 @@ function navItems(lastGameId: string | undefined): NavItem[] {
     },
     { to: "/jouer", match: "/jouer", icon: "play", label: fr.pages.play.title },
     {
+      to: "/problemes",
+      match: "/problemes",
+      icon: "puzzles",
+      label: fr.pages.puzzles.title,
+    },
+    {
       to: "/reglages",
       match: "/reglages",
       icon: "settings",
