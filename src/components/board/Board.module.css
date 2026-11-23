@@ -10,6 +10,53 @@
   height: 100%;
 }
 
+/*
+ * Arrows, sized like the chessground board (---cg-width, whole pixels per
+ * square): over the pieces and their animation (z-index 8), under the
+ * dragged piece (11) and the badges, like the chessground custom SVGs.
+ */
+.arrows {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 9;
+  width: var(---cg-width, 100%);
+  height: var(---cg-height, 100%);
+  pointer-events: none;
+}
+
+/* Arrows of the application: best move and hint. */
+.best {
+  fill: var(--arrow-best);
+  opacity: var(--arrow-opacity);
+}
+
+.hint {
+  fill: var(--arrow-hint);
+  opacity: var(--arrow-opacity);
+}
+
+/* Arrows drawn with the right button, over those of the application. */
+.drawn {
+  opacity: var(--draw-opacity);
+}
+
+.orange {
+  fill: var(--draw-arrow-orange);
+}
+
+.green {
+  fill: var(--draw-arrow-green);
+}
+
+.red {
+  fill: var(--draw-arrow-red);
+}
+
+.blue {
+  fill: var(--draw-arrow-blue);
+}
+
 /* Square-sized box; the badge sits on its top-right corner. */
 .badgeSquare {
   position: absolute;

@@ -16,6 +16,18 @@
   --arrow-best: #81b64c;
   --arrow-hint: #ffaa00;
   --arrow-opacity: 0.8;
+  /* Right-button drawings, like chess.com (docs/UI.md §3): arrows by key
+     (none, Shift, Ctrl, Alt), drawn with --draw-opacity on top. */
+  --draw-arrow-orange: rgba(255, 170, 0, 0.8);
+  --draw-arrow-green: rgba(159, 207, 63, 0.8);
+  --draw-arrow-red: rgba(248, 85, 63, 0.8);
+  --draw-arrow-blue: rgba(72, 193, 249, 0.8);
+  --draw-opacity: 0.8;
+  /* Squares: red without key, green Shift, orange Ctrl, blue Alt. */
+  --draw-square-red: rgba(235, 97, 80, 0.8);
+  --draw-square-green: rgba(172, 206, 89, 0.8);
+  --draw-square-orange: rgba(255, 170, 0, 0.8);
+  --draw-square-blue: rgba(82, 176, 220, 0.8);
   --eval-white: #ffffff;
   --eval-black: #403d39;
   /* Result badge of a lost game; wins use --accent, draws --text-muted. */
