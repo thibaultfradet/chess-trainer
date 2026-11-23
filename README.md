@@ -151,6 +151,22 @@ Un hook pre-commit (lefthook) lance `lint`, `typecheck` et `test` à chaque comm
 - En fin de partie, la partie est enregistrée et « Voir le rapport d'analyse » lance
   son analyse. Le rapport indique le nombre d'indices et d'annulations.
 
+### Problèmes (page Problèmes)
+
+- 300 000 puzzles de la [base Lichess](https://database.lichess.org/#puzzles),
+  copiés dans le navigateur à la première visite (quelques secondes).
+- **Classement adaptatif** (Glicko-2, comme sur Lichess) et 5 niveaux de difficulté,
+  de Très facile (−600) à Très difficile (+600).
+- Choix d'un **thème** parmi 73 (fourchette, clouage, mat en 2, finales…).
+- **Indice en deux temps** et **Voir la solution** ; un indice, une erreur ou la
+  solution comptent comme un échec.
+- À la fin : **Analyser** la position avec Stockfish, lien vers la partie d'origine
+  sur Lichess.
+- **Historique** : courbe du classement, réussite par thème, derniers puzzles à
+  rejouer.
+
+Détails dans [`docs/PUZZLES.md`](docs/PUZZLES.md).
+
 ### Réglages
 
 Pseudos Chess.com et Lichess, profondeur d'analyse, modèle Ollama (avec l'état de la
@@ -165,7 +181,7 @@ connexion), sons activés ou non. Chaque réglage est enregistré dès qu'il cha
   ouvertures, SEE, motifs tactiques, faits du coach, règles du bot).
 - `src/services/` : entrées-sorties (moteur, IndexedDB avec Dexie, imports, coach
   Ollama, sons).
-- `src/stores/` : état Zustand des pages Analyse et Jouer.
+- `src/stores/` : état Zustand des pages Analyse, Jouer et Problèmes.
 - `src/components/`, `src/pages/` : interface en CSS Modules et variables CSS
   (thème sombre). Tous les textes sont dans `src/i18n/fr.ts`.
 
@@ -179,6 +195,8 @@ Documentation détaillée dans `docs/` :
   repli
 - [`docs/BOT.md`](docs/BOT.md) : niveaux, indices, pendule
 - [`docs/UI.md`](docs/UI.md) : disposition, thème, textes, sons
+- [`docs/PUZZLES.md`](docs/PUZZLES.md) : puzzles Lichess, classement, page
+  Problèmes
 
 Une page de diagnostic du moteur, absente de la navigation, est disponible sur
 `/debug/moteur`.
@@ -197,6 +215,20 @@ node scripts/build-openings.mjs
 Pour mettre à jour les ouvertures : remplacer les fichiers TSV par ceux du dépôt
 source, relancer le script, puis commiter les TSV et le JSON généré.
 
+### Mettre à jour les problèmes
+
+Les fichiers de `public/puzzles/` sont générés à partir de l'export Lichess (voir
+`data/puzzles/README.md`) :
+
+```sh
+curl -L -o data/puzzles/lichess_db_puzzle.csv.zst https://database.lichess.org/lichess_db_puzzle.csv.zst
+pnpm exec tsx scripts/build-puzzles.ts
+```
+
+Puis commiter `public/puzzles/`. À la visite suivante de la page Problèmes,
+l'application voit la nouvelle version et réimporte les puzzles, sans toucher à
+l'historique.
+
 ## Licences
 
 Ce projet est distribué sous licence **GPL-3.0** (texte complet dans `LICENSE`), car
@@ -209,6 +241,7 @@ il intègre des composants sous cette licence :
 | [chessops](https://github.com/niklasf/chessops)                             | GPL-3.0 ou ultérieure |
 | Pièces **cburnett** (Colin M. L. Burnett), fournies avec chessground        | GPL-2.0 ou ultérieure |
 | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) | CC0 1.0               |
+| [Base de puzzles Lichess](https://database.lichess.org/#puzzles)            | CC0 1.0               |
 | Sons de [Kenney](https://kenney.nl/) (`public/sounds/LICENSE.md`)           | CC0 1.0               |
 
 Les icônes de classification et de navigation sont dessinées pour ce projet.

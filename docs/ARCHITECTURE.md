@@ -25,7 +25,8 @@ unitairement. Les services font les entrées/sorties ; l'UI ne fait qu'afficher.
 src/
   main.tsx
   app/            App.tsx (routes), AppLayout, Sidebar, useOllamaStatus, useOllamaModels
-  pages/          AnalysisPage, GamesPage, PlayPage, SettingsPage, EngineDebugPage
+  pages/          AnalysisPage, GamesPage, PlayPage, PuzzlesPage, SettingsPage,
+                  EngineDebugPage
   i18n/           fr.ts (textes de l'interface), notation.ts (notation française)
   components/
     board/        Board (wrapper chessground), BoardArea, EvalBar, PlayerStrip
@@ -46,6 +47,8 @@ src/
     facts.ts      construction des faits d'un coup pour le coach
     gameFacts.ts  construction des faits d'une partie (résumé du coach)
     play/         tiers, clock, gameEnd, hint, undo, pgn (partie contre le bot)
+    puzzles/      themes, dataset (format des fichiers), solution, rating
+                  (Glicko-2), selection, history (page Problèmes)
   services/
     engine/       stockfishWorker.ts (lance le Worker Stockfish), EngineClient.ts
                   (file d'attente UCI typée), EnginePool.ts (moteurs en
@@ -57,16 +60,23 @@ src/
     coach/        ollamaClient.ts, prompt.ts, fallback.ts, validate.ts,
                   explainMove.ts, summarizeGame.ts
     play/         botGame.ts (enregistrement des parties contre le bot)
+    puzzles/      importPuzzles.ts (copie de public/puzzles/ dans IndexedDB),
+                  findPuzzle.ts (choix du puzzle suivant)
     sound/        sons des coups
-  stores/         analysisStore, playStore
+  stores/         analysisStore, playStore, puzzleStore
   styles/         variables.css (tokens du thème), global.css
 public/
   stockfish/      stockfish-<version>.js et .wasm (réseau NNUE intégré), copiés
                   depuis node_modules par scripts/copy-stockfish.mjs (postinstall),
                   non versionnés
   sounds/         sons CC0 et LICENSE.md
-scripts/          copy-stockfish.mjs, build-openings.mjs
+  puzzles/        puzzles Lichess sélectionnés, générés par
+                  scripts/build-puzzles.ts (docs/PUZZLES.md §1), versionnés
+scripts/          copy-stockfish.mjs, build-openings.mjs, build-puzzles.ts
+                  (+ puzzleSelection.ts, zstdFrames.ts)
 data/openings/    TSV lichess chess-openings (a.tsv … e.tsv), COPYING.txt, README.md
+data/puzzles/     COPYING.txt, README.md ; l'export Lichess (.zst) n'est pas
+                  versionné
 docs/
 ```
 
@@ -121,6 +131,8 @@ feuille de style `@lichess-org/chessground/assets/chessground.cburnett.css`.
 | `analyses` | `[gameId+depth+algoVersion]` | gameId | classification, précision, compteurs |
 | `coachTexts` | `[gameId+ply+model]` | — | explications générées ; `ply = -1` pour le résumé de la partie (COACH C33) |
 | `settings` | `key` | — | réglages utilisateur |
+| `puzzles` (v2) | `id` | rating, `*themes` | puzzles Lichess (docs/PUZZLES.md §3) |
+| `puzzleAttempts` (v2) | `++id` | puzzleId, playedAt | tentatives classées des puzzles |
 
 ## Phases et découpage en tickets
 
@@ -161,7 +173,8 @@ Légende : **S** = séquentiel sur `main` (projet board `chess-trainer`) ;
 ## Décisions (validées le 2026-10-24)
 
 - **Q1. Routage** : react-router (MIT). Routes : `/parties`, `/analyse/:gameId`,
-  `/jouer`, `/reglages` ; `/` redirige vers `/parties`. Une page de diagnostic du
+  `/jouer`, `/reglages` ; `/` redirige vers `/parties`. `/problemes` ajoutée le
+  2026-11-23 (docs/PUZZLES.md). Une page de diagnostic du
   moteur, `/debug/moteur`, n'est pas liée dans la navigation.
 - **Q2. Langue** : identifiants et commentaires en anglais ; textes de l'interface
   en français, centralisés dans `src/i18n/fr.ts` (objet typé, sans lib i18n).
